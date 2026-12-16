@@ -10,6 +10,7 @@ import Labels from "./Labels.jsx";
 import Queue from "./Queue.jsx";
 import Models from "./Models.jsx";
 import Dashboard from "./Dashboard.jsx";
+import Account from "./Account.jsx";
 
 const TABS = [
   ["submit", "Submit report", ["reporter", "triager", "admin"]],
@@ -41,7 +42,7 @@ export default function App() {
           <h1>Severity Triage System</h1>
           <p className="sub">{model ? <>model <b>{model.name}</b>{model.test ? <> · test Macro-F1 {Number(model.test.macro_f1).toFixed(3)}</> : null}</> : "no model loaded"}</p>
         </div>
-        <div className="who"><span>{user.name} · <b>{user.role}</b></span><button className="link" onClick={() => saveSession(null)}>Sign out</button></div>
+        <div className="who"><button className="link" onClick={() => setTab("account")}>{user.name}</button><span>· <b>{user.role}</b></span><button className="link" onClick={() => saveSession(null)}>Sign out</button></div>
       </header>
       <nav>{tabs.map(([k, label]) => <button key={k} className={tab === k ? "tab on" : "tab"} onClick={() => setTab(k)}>{label}</button>)}</nav>
       <main>
@@ -53,6 +54,7 @@ export default function App() {
         {tab === "models" && <Models me={user} onChange={() => api("/api/model").then(setModel).catch(() => setModel(null))} />}
         {tab === "drift" && <Drift />}
         {tab === "labels" && <Labels />}
+        {tab === "account" && <Account user={user} />}
         {tab === "admin" && <Admin projects={projects} reloadProjects={reloadProjects} me={user} />}
       </main>
       <footer>Kongu Engineering College · Department of Computer Science and Design · 8th-semester project</footer>

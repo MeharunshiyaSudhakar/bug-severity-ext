@@ -5,6 +5,7 @@ Used for the demo and to test monitoring and retraining on real data (the shippe
 reports from after the shipped model's training period, so every prediction is out-of-sample)."""
 from __future__ import annotations
 import secrets
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import pandas as pd
 from sqlalchemy import select
@@ -21,7 +22,7 @@ def replay(db: Session, path, project_key: str = "MSR", project_name: str = "Ecl
            leave_open: int = 40, limit: int | None = None) -> dict:
     proj = db.scalar(select(Project).where(Project.key == project_key))
     if proj is None:
-        proj = Project(key=project_key, name=project_name, tracker="manual", source_config={"replay": str(path)})
+        proj = Project(key=project_key, name=project_name, tracker="manual", source_config={"replay": Path(str(path)).name})
         db.add(proj); db.flush()
     bot = db.scalar(select(User).where(User.email == REPLAY_USER))
     if bot is None:                       # a non-login account that owns the replayed decisions

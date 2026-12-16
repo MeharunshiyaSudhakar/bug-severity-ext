@@ -53,8 +53,9 @@ async def import_csv(project_id: int = Form(...), file: UploadFile = File(...), 
 def import_bugzilla(body: BugzillaImportIn, db: Session = Depends(get_db), user: User = Depends(require("triager"))):
     p = _project(db, body.project_id)
     params = body.model_dump(mode="json", exclude={"project_id"})
-    return _run(db, user, p, "bugzilla", {**params, "server": settings.bugzilla_url}, lambda: importers.from_bugzilla(
-        settings.bugzilla_url, body.product, body.since, body.until, body.component, body.limit, body.defects_only,
+    server = (p.source_config or {}).get("server") or settings.bugzilla_url      # per-project server (https only)
+    return _run(db, user, p, "bugzilla", {**params, "server": server}, lambda: importers.from_bugzilla(
+        server, body.product, body.since, body.until, body.component, body.limit, body.defects_only,
         fetch=FETCH["fn"]))
 
 

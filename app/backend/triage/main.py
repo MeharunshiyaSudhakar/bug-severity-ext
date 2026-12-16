@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import SessionLocal, init_db
-from .routers import auth, dashboard, drift, imports, models_admin, predict, projects, reports, triage, users
+from .routers import admin, auth, dashboard, drift, imports, models_admin, predict, projects, reports, triage, users
 from .services import predictor
 
 
@@ -22,7 +22,7 @@ def create_app(serve_frontend: bool = True) -> FastAPI:
                   description="Leak-free, drift-aware bug severity triage. See docs/DESIGN.md.")
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                        allow_methods=["*"], allow_headers=["*"])
-    for r in (auth, users, projects, reports, triage, imports, models_admin, drift, dashboard, predict):
+    for r in (auth, admin, users, projects, reports, triage, imports, models_admin, drift, dashboard, predict):
         app.include_router(r.router)
 
     @app.get("/api/health", tags=["status"])

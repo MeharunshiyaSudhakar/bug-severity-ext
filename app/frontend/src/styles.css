@@ -89,3 +89,4 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
 .mixbar .seg.low { background: var(--low); } .mixbar .seg.medium { background: var(--medium); } .mixbar .seg.high { background: var(--high); }
 .mixlab { margin-right: 14px; }
 table.cm td, table.cm th { text-align: center; } table.cm td { font-variant-numeric: tabular-nums; }
+.card.narrow { max-width: 460px; }

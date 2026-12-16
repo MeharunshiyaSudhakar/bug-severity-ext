@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Project, Report, audit
-from ..schemas import ProjectIn, ProjectOut
+from ..schemas import ProjectIn, ProjectOut, ProjectUpdate
 from ..security import current_user, require
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -35,4 +35,17 @@ def get_project(project_id: int, db: Session = Depends(get_db), _=Depends(curren
     p = db.get(Project, project_id)
     if p is None:
         raise HTTPException(404, "no such project")
+    return _out(db, p)
+
+
+@router.patch("/{project_id}", response_model=ProjectOut)
+def update_project(project_id: int, body: ProjectUpdate, db: Session = Depends(get_db), admin=Depends(require("admin"))):
+    p = db.get(Project, project_id)
+    if p is None:
+        raise HTTPException(404, "no such project")
+    changes = body.model_dump(exclude_unset=True)
+    for k, v in changes.items():
+        setattr(p, k, v)
+    audit(db, admin, "project_updated", "project", p.id, **{k: v for k, v in changes.items()})
+    db.commit(); db.refresh(p)
     return _out(db, p)

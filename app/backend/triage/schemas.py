@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import field_validator, BaseModel, ConfigDict, Field, StringConstraints
 
 Role = Literal["reporter", "triager", "admin"]
 # a plain address check: internal domains such as college.local must be allowed
@@ -51,6 +51,24 @@ class ProjectIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     tracker: Literal["manual", "bugzilla", "github"] = "manual"
     source_config: dict = {}
+
+
+class ProjectUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    tracker: Literal["manual", "bugzilla", "github"] | None = None
+    source_config: dict | None = None
+
+    @field_validator("source_config")
+    @classmethod
+    def _server_https(cls, v):
+        if v and v.get("server") and not str(v["server"]).startswith("https://"):
+            raise ValueError("server must be an https:// address")
+        return v
+
+
+class PasswordChange(BaseModel):
+    current: str = Field(min_length=1, max_length=200)
+    new: str = Field(min_length=8, max_length=200)
 
 
 class ProjectOut(ProjectIn):

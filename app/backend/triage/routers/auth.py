@@ -5,8 +5,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import User, audit
-from ..schemas import LoginIn, TokenOut, UserOut
-from ..security import create_token, current_user, verify_password
+from ..schemas import LoginIn, PasswordChange, TokenOut, UserOut
+from ..security import check_password_rules, create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -36,3 +36,13 @@ def token(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
     return user
+
+
+@router.post("/password", status_code=204)
+def change_password(body: PasswordChange, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if not verify_password(body.current, user.password_hash):
+        raise HTTPException(400, "the current password is wrong")
+    check_password_rules(body.new)
+    u = db.get(User, user.id)
+    u.password_hash = hash_password(body.new)
+    audit(db, u, "password_changed", "user", u.id); db.commit()

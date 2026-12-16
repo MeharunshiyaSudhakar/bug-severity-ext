@@ -286,3 +286,31 @@ def test_dashboard(client, setup):
     assert sum(sum(v) for v in d["volume"]["series"].values()) == t["reports"]
     assert d["time_to_triage_hours"]["excluded_replay"] >= 590           # replayed decisions have no real triage time
     assert d["components"] and d["triagers"]
+
+
+def test_admin_settings_audit_projects_password(client, setup):
+    A, T = setup["A"], setup["T"]
+    assert client.get("/api/settings", headers=T).status_code == 403
+    s = {x["key"]: x for x in client.get("/api/settings", headers=A).json()}
+    assert s["drift_alert_drop"]["value"] == 0.05
+    assert client.put("/api/settings/drift_alert_drop", headers=A, json={"value": 0.08}).json()["value"] == 0.08
+    assert client.put("/api/settings/drift_period", headers=A, json={"value": "week"}).status_code == 422
+    assert client.put("/api/settings/nope", headers=A, json={"value": 1}).status_code == 404
+    assert client.get("/api/drift", headers=T).json()["alert_drop"] == 0.08            # the monitor uses it
+    client.put("/api/settings/drift_alert_drop", headers=A, json={"value": 0.05})
+    pid = setup["pid"]
+    r = client.patch(f"/api/projects/{pid}", headers=A, json={"source_config": {"product": "Core", "server": "http://evil"}})
+    assert r.status_code == 422                                                         # https only
+    r = client.patch(f"/api/projects/{pid}", headers=A, json={"name": "Firefox desktop", "source_config": {"product": "Core"}})
+    assert r.status_code == 200 and r.json()["source_config"] == {"product": "Core"}
+    assert client.patch(f"/api/projects/{pid}", headers=T, json={"name": "x"}).status_code == 403
+    # own password
+    assert client.post("/api/auth/password", headers=T, json={"current": "wrong", "new": "newpass99"}).status_code == 400
+    assert client.post("/api/auth/password", headers=T, json={"current": "pass1234", "new": "newpass99"}).status_code == 204
+    assert client.post("/api/auth/login", json={"email": "tri@x.org", "password": "newpass99"}).status_code == 200
+    client.post("/api/auth/password", headers=T, json={"current": "newpass99", "new": "pass1234"})
+    # audit log with filters
+    a = client.get("/api/audit", headers=A, params={"action": "setting_changed"}).json()
+    assert a["total"] >= 2 and all(x["action"] == "setting_changed" for x in a["items"])
+    assert {"login", "project_updated", "password_changed", "decision"} <= set(a["actions"])
+    assert client.get("/api/audit", headers=T).status_code == 403

@@ -11,7 +11,7 @@ export default function Queue({ projects }) {
   const [cur, setCur] = useState(null);
   const [done, setDone] = useState({ n: 0, agreed: 0 });
   const [err, setErr] = useState(null);
-  const load = useCallback(() => api("/api/triage/queue", { params: { project_id: project, limit: 100 } })
+  const load = useCallback(() => api("/api/triage/queue", { params: { project_id: project } })
     .then((d) => { setData(d); setI(0); }).catch((x) => setErr(x.message)), [project]);
   useEffect(() => { load(); }, [load]);
   const item = data.items[i];

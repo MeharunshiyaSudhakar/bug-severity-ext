@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..db import get_db
 from ..models import LEVELS, Decision, Prediction, Report, User, audit
 from ..security import require
+from ..services import settings_store as S
 from .reports import report_out
 
 router = APIRouter(prefix="/api", tags=["triage"])
@@ -19,9 +20,10 @@ class DecisionIn(BaseModel):
 
 
 @router.get("/triage/queue")
-def queue(project_id: int | None = None, limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0),
+def queue(project_id: int | None = None, limit: int | None = Query(None, ge=1, le=500), offset: int = Query(0, ge=0),
           db: Session = Depends(get_db), _=Depends(require("triager"))):
     """Untriaged reports, most urgent first: predicted high, then 'second look', then oldest."""
+    limit = limit or S.get(db, "queue_page_size")
     latest = select(Prediction.report_id, func.max(Prediction.id).label("pid")).group_by(Prediction.report_id).subquery()
     stmt = (select(Report).outerjoin(latest, latest.c.report_id == Report.id)
             .outerjoin(Prediction, Prediction.id == latest.c.pid).where(Report.status == "new"))
