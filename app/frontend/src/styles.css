@@ -79,3 +79,8 @@ td.bad { color: #b23b2e; font-weight: 600; }
 .status.training { background: #fff4e0; color: #8a5a00; } .status.failed, .status.rejected { background: #fdecea; color: #8a1c12; }
 .good { color: #1d5b34; font-weight: 600; } .bad { color: #b23b2e; font-weight: 600; }
 td .primary, td .secondary { padding: 6px 12px; font-size: 13px; }
+.tiles { margin: 12px 0 6px; } .tiles .big { font-size: 32px; }
+.grid.wide2 { grid-template-columns: 1fr 1fr; } @media (max-width: 1000px) { .grid.wide2 { grid-template-columns: 1fr; } }
+tr.muted td { color: var(--muted); }
+.alertsum { list-style: none; padding: 0; margin: 0 0 10px; font-size: 14px; } .alertsum li { margin: 6px 0; }
+details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }

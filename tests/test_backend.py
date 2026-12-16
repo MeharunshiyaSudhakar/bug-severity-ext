@@ -257,3 +257,19 @@ def test_replay_retrain_check_activate_rollback(client, setup, tmp_path):
     acts = [a["action"] for a in client.get("/api/audit", headers=A, params={"size": 50}).json()["items"]] \
         if client.get("/api/audit", headers=A).status_code == 200 else []
     assert not acts or {"model_trained", "model_rolled_back"} <= set(acts)
+
+
+def test_drift_monitor(client, setup):
+    assert client.get("/api/drift", headers=setup["R"]).status_code == 403
+    d = client.get("/api/drift", headers=setup["T"]).json()
+    ok = [p for p in d["periods"] if p["enough"]]
+    assert ok and d["pooled"]["n"] >= 500
+    p = ok[-1]
+    assert 0 <= p["agreement"] <= 1 and len(p["macro_f1_ci95"]) == 2 and abs(sum(p["decided_mix"]) - 1) < 1e-3
+    assert p["oov"] is not None and isinstance(p["flags"], list)
+    assert d["baselines"] and isinstance(d["alerts"], list)
+    r = client.post("/api/drift/snapshot", headers=setup["T"]).json()
+    assert r["saved"] == len(ok)
+    assert len(client.get("/api/drift/snapshots", headers=setup["T"]).json()) == len(ok)
+    client.post("/api/drift/snapshot", headers=setup["T"])                 # saving again updates, not duplicates
+    assert len(client.get("/api/drift/snapshots", headers=setup["T"]).json()) == len(ok)

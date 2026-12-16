@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "./api.js";
+import LineChart from "./LineChart.jsx";
 
 const STRATS = [
   ["static", "Static (never updated)", "#8a8a8a", "6 4"],
@@ -42,6 +43,81 @@ function Chart({ windows }) {
 const TITLES = { bugsrepo: "BugsRepo, Mozilla 2022–2024", msr2013: "MSR 2013, Eclipse and Mozilla 2008–2012" };
 
 export default function Drift() {
+  const [view, setView] = useState("live");
+  return (
+    <div className="stack">
+      <div className="inline"><span className="muted small">View</span>
+        <button className={view === "live" ? "tab on" : "tab"} onClick={() => setView("live")}>Live monitor</button>
+        <button className={view === "study" ? "tab on" : "tab"} onClick={() => setView("study")}>Research study</button></div>
+      {view === "live" ? <Live /> : <Study />}
+    </div>
+  );
+}
+
+const pct = (v) => `${(100 * v).toFixed(1)}%`;
+
+function Live() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const load = () => api("/api/drift").then(setD).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  if (err) return <div className="card"><div className="error">{err}</div></div>;
+  if (!d) return <div className="card"><p className="muted">Loading…</p></div>;
+  const ps = d.periods.filter((p) => p.enough);
+  if (!ps.length) return <div className="card"><h2>Live drift monitor</h2><p className="muted">Not enough triaged reports yet: each {d.period} needs at least {d.min_reports}.</p></div>;
+  const labels = ps.map((p) => p.start.slice(0, 7));
+  const base = d.baselines[ps[0].model] || {};
+  return (
+    <>
+      <section className="card">
+        <div className="row between">
+          <h2>Live drift monitor <span className="muted small">— served predictions vs triager decisions, per {d.period}</span></h2>
+          <button className="secondary" onClick={async () => { try { const r = await api("/api/drift/snapshot", { method: "POST" }); setMsg(`Saved ${r.saved} period snapshots.`); } catch (x) { setErr(x.message); } }}>Save snapshot</button>
+        </div>
+        {msg && <div className="ok">{msg}</div>}
+        {d.suggestion && <div className={d.triaged_since_training >= d.min_reports ? "review flag" : "review"}>{d.suggestion}</div>}
+        <div className="grid three tiles">
+          <div><p className="big">{d.pooled.n.toLocaleString()}</p><p className="muted small">triaged reports monitored</p></div>
+          <div><p className="big">{pct(d.pooled.agreement)}</p><p className="muted small">model agreed with the triager</p></div>
+          <div><p className="big">{d.pooled.macro_f1.toFixed(3)}</p><p className="muted small">Macro-F1 over all periods</p></div>
+        </div>
+        <LineChart title="Macro-F1 of served predictions (band: 95% CI; red: flagged)" labels={labels}
+          series={[{ name: "Macro-F1", color: "#1b4f72", values: ps.map((p) => p.macro_f1), marks: ps.map((p) => p.flags.includes("accuracy")) }]}
+          band={{ lo: ps.map((p) => p.macro_f1_ci95?.[0] ?? null), hi: ps.map((p) => p.macro_f1_ci95?.[1] ?? null) }}
+          hlines={base.macro_f1 ? [{ y: base.macro_f1, label: "baseline", color: "#5d6b7a" }, { y: base.macro_f1 - d.alert_drop, label: "alert line", color: "#b23b2e" }] : []} />
+        <div className="grid wide2">
+          <LineChart title="Unknown words (share of tokens)" height={230} width={400} labels={labels} yfmt={(v) => `${(100 * v).toFixed(0)}%`}
+            series={[{ name: "unknown", color: "#8a6d00", values: ps.map((p) => p.oov), marks: ps.map((p) => p.flags.includes("vocabulary")) }]}
+            hlines={base.oov != null ? [{ y: base.oov, label: "baseline", color: "#5d6b7a" }, { y: base.oov + d.alert_oov_rise, label: "alert line", color: "#b23b2e" }] : []} />
+          <LineChart title="Share of high severity" height={230} width={400} labels={labels} yfmt={(v) => `${(100 * v).toFixed(0)}%`}
+            series={[{ name: "decided", color: "#b23b2e", values: ps.map((p) => p.decided_mix[2]), marks: ps.map((p) => p.flags.includes("mix")) },
+                     { name: "predicted", color: "#1b4f72", dash: "5 4", values: ps.map((p) => p.predicted_mix[2]) }]} />
+        </div>
+        <p className="muted small">Baseline = the serving model's first {base.periods?.length || 3} periods. Accuracy alerts need Macro-F1 more than {d.alert_drop} below baseline
+          with the whole 95% CI below it; vocabulary alerts need unknown words {100 * d.alert_oov_rise} points above baseline; mix alerts need the decided severities to move more
+          than {d.alert_mix_shift ?? 0.1} (total variation). Thresholds are in Admin → Settings.</p>
+      </section>
+      <section className="card">
+        <h2>Alerts <span className="muted small">({d.alerts.length})</span></h2>
+        {!d.alerts.length ? <p className="muted">No drift found.</p> : (<>
+          <ul className="alertsum">{Object.entries(d.alerts.reduce((a, x) => { (a[x.kind] = a[x.kind] || []).push(x.period); return a; }, {})).map(([k, ps]) => (
+            <li key={k}><span className={`status ${k === "accuracy" ? "failed" : "training"}`}>{k}</span> {ps.length} {ps.length === 1 ? "period" : "periods"}, first {ps[0].slice(0, 7)}, latest {ps[ps.length - 1].slice(0, 7)}</li>))}</ul>
+          <details><summary className="small">Show every alert</summary><table><thead><tr><th>Period</th><th>Kind</th><th>Model</th><th>Detail</th></tr></thead>
+            <tbody>{d.alerts.slice().reverse().map((a, i) => <tr key={i}><td>{a.period.slice(0, 7)}</td><td><span className={`status ${a.kind === "accuracy" ? "failed" : "training"}`}>{a.kind}</span></td><td>{a.model}</td><td>{a.message}</td></tr>)}</tbody></table></details></>)}
+        <h3>Periods</h3>
+        <table><thead><tr><th>Period</th><th>Reports</th><th>Served by</th><th>Agreement</th><th>Macro-F1 [95% CI]</th><th>Unknown words</th><th>Decided low / med / high</th></tr></thead>
+          <tbody>{d.periods.slice().reverse().map((p) => (
+            <tr key={p.start} className={p.enough ? "" : "muted"}><td>{p.start.slice(0, 7)}</td><td>{p.n}</td><td>{p.model}</td><td>{pct(p.agreement)}</td>
+              <td className={p.flags?.includes("accuracy") ? "bad" : ""}>{p.macro_f1.toFixed(3)}{p.macro_f1_ci95 ? ` [${p.macro_f1_ci95[0].toFixed(3)}, ${p.macro_f1_ci95[1].toFixed(3)}]` : " (too few)"}</td>
+              <td className={p.flags?.includes("vocabulary") ? "bad" : ""}>{p.oov == null ? "—" : pct(p.oov)}</td>
+              <td className={p.flags?.includes("mix") ? "bad" : ""}>{p.decided_mix.map((v) => `${Math.round(100 * v)}%`).join(" / ")}</td></tr>))}</tbody></table>
+      </section>
+    </>
+  );
+}
+
+function Study() {
   const [ds, setDs] = useState("bugsrepo");
   const [d, setD] = useState(null);
   const [err, setErr] = useState(null);

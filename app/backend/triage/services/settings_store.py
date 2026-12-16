@@ -15,6 +15,7 @@ DEFAULTS: dict[str, tuple] = {
     "drift_min_reports": (30, int, "Fewest triaged reports in a period for it to count in drift checks"),
     "drift_alert_drop": (0.05, float, "Alert when a period's Macro-F1 falls this far below the model's baseline"),
     "drift_alert_oov_rise": (0.05, float, "Alert when the share of unknown words rises this far above the baseline"),
+    "drift_alert_mix_shift": (0.10, float, "Alert when the mix of decided severities moves this far (total variation) from the baseline"),
     "queue_page_size": (100, int, "Reports loaded at a time in the triage queue"),
 }
 
