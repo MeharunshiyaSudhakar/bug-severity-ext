@@ -273,3 +273,16 @@ def test_drift_monitor(client, setup):
     assert len(client.get("/api/drift/snapshots", headers=setup["T"]).json()) == len(ok)
     client.post("/api/drift/snapshot", headers=setup["T"])                 # saving again updates, not duplicates
     assert len(client.get("/api/drift/snapshots", headers=setup["T"]).json()) == len(ok)
+
+
+def test_dashboard(client, setup):
+    assert client.get("/api/dashboard", headers=setup["R"]).status_code == 403
+    d = client.get("/api/dashboard", headers=setup["T"]).json()
+    t = d["totals"]
+    assert t["reports"] == t["open"] + t["triaged"]
+    cm = d["confusion"]["rows_predicted_cols_decided"]
+    assert sum(map(sum, cm)) == sum(d["decided_mix"]) and 0 <= d["agreement"] <= 1
+    assert abs(d["agreement"] - sum(cm[i][i] for i in range(3)) / sum(map(sum, cm))) < 1e-3
+    assert sum(sum(v) for v in d["volume"]["series"].values()) == t["reports"]
+    assert d["time_to_triage_hours"]["excluded_replay"] >= 590           # replayed decisions have no real triage time
+    assert d["components"] and d["triagers"]

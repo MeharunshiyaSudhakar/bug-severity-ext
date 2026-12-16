@@ -84,3 +84,8 @@ td .primary, td .secondary { padding: 6px 12px; font-size: 13px; }
 tr.muted td { color: var(--muted); }
 .alertsum { list-style: none; padding: 0; margin: 0 0 10px; font-size: 14px; } .alertsum li { margin: 6px 0; }
 details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
+.grid.four { grid-template-columns: repeat(4, 1fr); } @media (max-width: 1000px) { .grid.four { grid-template-columns: 1fr 1fr; } }
+.mix { margin: 8px 0 14px; } .mixbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #eef1f4; margin: 4px 0; gap: 2px; }
+.mixbar .seg.low { background: var(--low); } .mixbar .seg.medium { background: var(--medium); } .mixbar .seg.high { background: var(--high); }
+.mixlab { margin-right: 14px; }
+table.cm td, table.cm th { text-align: center; } table.cm td { font-variant-numeric: tabular-nums; }

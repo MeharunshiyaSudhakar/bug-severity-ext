@@ -9,10 +9,12 @@ import Drift from "./Drift.jsx";
 import Labels from "./Labels.jsx";
 import Queue from "./Queue.jsx";
 import Models from "./Models.jsx";
+import Dashboard from "./Dashboard.jsx";
 
 const TABS = [
   ["submit", "Submit report", ["reporter", "triager", "admin"]],
   ["queue", "Triage queue", ["triager", "admin"]],
+  ["dashboard", "Dashboard", ["triager", "admin"]],
   ["reports", "Reports", ["reporter", "triager", "admin"]],
   ["import", "Import", ["triager", "admin"]],
   ["models", "Models", ["triager", "admin"]],
@@ -45,6 +47,7 @@ export default function App() {
       <main>
         {tab === "submit" && <Triage projects={projects} />}
         {tab === "queue" && <Queue projects={projects} />}
+        {tab === "dashboard" && <Dashboard projects={projects} />}
         {tab === "reports" && <Reports projects={projects} user={user} />}
         {tab === "import" && <Import projects={projects} onDone={reloadProjects} />}
         {tab === "models" && <Models me={user} onChange={() => api("/api/model").then(setModel).catch(() => setModel(null))} />}
