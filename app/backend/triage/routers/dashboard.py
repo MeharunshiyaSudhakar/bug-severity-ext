@@ -6,7 +6,7 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from ..db import get_db
-from ..models import ImportJob, Report, User
+from ..models import ImportJob, Prediction, Report, User
 from ..security import require
 from ..services.drift import _seen_prediction
 from ordtriage.data import SEVERITY_MAP
@@ -21,7 +21,7 @@ def _num(x):
 
 @router.get("/dashboard")
 def dashboard(project_id: int | None = None, db: Session = Depends(get_db), _=Depends(require("triager"))):
-    stmt = select(Report).options(selectinload(Report.predictions), selectinload(Report.decisions))
+    stmt = select(Report).options(selectinload(Report.predictions).defer(Prediction.explanation).defer(Prediction.scores), selectinload(Report.decisions))
     if project_id:
         stmt = stmt.where(Report.project_id == project_id)
     reps = db.scalars(stmt).all()

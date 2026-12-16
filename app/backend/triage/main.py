@@ -22,6 +22,21 @@ def create_app(serve_frontend: bool = True) -> FastAPI:
                   description="Leak-free, drift-aware bug severity triage. See docs/DESIGN.md.")
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                        allow_methods=["*"], allow_headers=["*"])
+    @app.middleware("http")
+    async def security_headers(request, call_next):
+        resp = await call_next(request)
+        h = resp.headers
+        h.setdefault("X-Content-Type-Options", "nosniff")
+        h.setdefault("X-Frame-Options", "DENY")
+        h.setdefault("Referrer-Policy", "no-referrer")
+        h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if not request.url.path.startswith(("/docs", "/redoc")):          # the API docs page loads its own scripts
+            h.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                                                    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+        if request.url.path.startswith("/api/"):
+            h.setdefault("Cache-Control", "no-store")
+        return resp
+
     for r in (auth, admin, users, projects, reports, triage, imports, models_admin, drift, dashboard, predict):
         app.include_router(r.router)
 

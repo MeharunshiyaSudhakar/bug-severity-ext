@@ -1,0 +1,211 @@
+{
+ "when": "2026-12-16T16:06:54+00:00",
+ "machine": {
+  "python": "3.13.18",
+  "os": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+  "cpus": 2,
+  "scikit_learn": "1.9.1"
+ },
+ "model": {
+  "model_file_mb": 6.3,
+  "load_seconds": 0.71,
+  "single_prediction_with_explanation": {
+   "n": 300,
+   "p50_ms": 9.62,
+   "p95_ms": 12.68,
+   "max_ms": 17.03,
+   "mean_ms": 9.88
+  },
+  "batch_with_explanation": {
+   "reports": 5000,
+   "seconds": 6.7,
+   "ms_per_report": 1.34
+  },
+  "batch_level_only": {
+   "reports": 5000,
+   "seconds": 0.079,
+   "ms_per_report": 0.016
+  }
+ },
+ "server": {
+  "startup_seconds": 2.1,
+  "replay_5000_seconds": 10.8,
+  "rss_mb_after_start": 231.2,
+  "rss_mb_after_benchmarks": 545.3
+ },
+ "api": {
+  "predict_sequential": {
+   "n": 300,
+   "p50_ms": 12.19,
+   "p95_ms": 16.76,
+   "max_ms": 26.47,
+   "mean_ms": 12.55
+  },
+  "predict_concurrency_4": {
+   "n": 400,
+   "p50_ms": 35.48,
+   "p95_ms": 50.33,
+   "max_ms": 171.9,
+   "mean_ms": 36.8,
+   "requests_per_second": 107.9,
+   "errors": 0
+  },
+  "predict_concurrency_8": {
+   "n": 400,
+   "p50_ms": 79.42,
+   "p95_ms": 105.84,
+   "max_ms": 123.7,
+   "mean_ms": 79.77,
+   "requests_per_second": 99.6,
+   "errors": 0
+  },
+  "submit_report": {
+   "n": 100,
+   "p50_ms": 26.26,
+   "p95_ms": 32.6,
+   "max_ms": 59.69,
+   "mean_ms": 26.66
+  },
+  "triage_queue": {
+   "n": 50,
+   "p50_ms": 33.82,
+   "p95_ms": 40.45,
+   "max_ms": 48.86,
+   "mean_ms": 34.74
+  },
+  "reports_search": {
+   "n": 50,
+   "p50_ms": 21.24,
+   "p95_ms": 26.12,
+   "max_ms": 28.16,
+   "mean_ms": 22.06
+  },
+  "report_detail": {
+   "n": 50,
+   "p50_ms": 5.09,
+   "p95_ms": 7.0,
+   "max_ms": 9.51,
+   "mean_ms": 5.29
+  },
+  "dashboard_5000_reports": {
+   "n": 15,
+   "p50_ms": 528.69,
+   "p95_ms": 584.71,
+   "max_ms": 599.18,
+   "mean_ms": 514.73
+  },
+  "drift_5000_reports": {
+   "n": 10,
+   "p50_ms": 596.07,
+   "p95_ms": 664.05,
+   "max_ms": 664.05,
+   "mean_ms": 591.31
+  },
+  "decision": {
+   "n": 2,
+   "p50_ms": 10.14,
+   "p95_ms": 14.05,
+   "max_ms": 14.05,
+   "mean_ms": 12.1
+  },
+  "csv_import_10000": {
+   "status": 201,
+   "imported": 9998,
+   "seconds": 16.7,
+   "reports_per_second": 600.4,
+   "csv_mb": 1.24
+  },
+  "csv_reimport_duplicates": {
+   "status": 201,
+   "imported": 0,
+   "skipped": 9998,
+   "seconds": 0.1
+  }
+ },
+ "security": [
+  {
+   "check": "every protected route (37) refuses requests without a token (401)",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "reporters get 403 on every triager/admin route",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "triagers get 403 on every admin-only route",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "a token with a changed signature is refused",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "an unsigned token (alg none) is refused",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "a token claiming admin with a wrong key is refused",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "a reporter's report list holds only their own reports",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "a reporter cannot open another user's report",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "SQL-injection strings in search return normally and leak nothing",
+   "passed": true,
+   "detail": "status [200, 200, 200, 200], matches [0, 0, 0, 0] (reporter owns 100)"
+  },
+  {
+   "check": "SQL-injection strings at sign-in are refused, not errors",
+   "passed": true,
+   "detail": "status [422, 422]"
+  },
+  {
+   "check": "HTML in a report is stored as text and never inserted as HTML (no dangerouslySetInnerHTML)",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "check": "security headers on every page (CSP without inline scripts, nosniff, frame DENY, no-referrer)",
+   "passed": true,
+   "detail": "{\"x-content-type-options\": \"nosniff\", \"x-frame-options\": \"DENY\", \"referrer-policy\": \"no-referrer\", \"content-security-policy\": \"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'\"}"
+  },
+  {
+   "check": "passwords are stored only as salted PBKDF2-SHA256 hashes (240,000 iterations); no plain text in the database",
+   "passed": true,
+   "detail": "4 users"
+  },
+  {
+   "check": "password guessing is stopped: after 5 failures the account is locked for 15 minutes (429), even with the right password",
+   "passed": true,
+   "detail": "[401, 401, 401, 401, 401, 429, 429] then 429"
+  },
+  {
+   "check": "uploads over 50 MB are refused (413)",
+   "passed": true,
+   "detail": "status 413"
+  },
+  {
+   "check": "a deactivated user's existing token stops working at once",
+   "passed": true,
+   "detail": ""
+  }
+ ],
+ "dependency_audit": {
+  "python": "No known vulnerabilities found",
+  "javascript": "found 0 vulnerabilities"
+ }
+}

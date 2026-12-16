@@ -326,3 +326,19 @@ def test_research_endpoints_serve_results_files(client, setup):
     assert client.get("/api/research/drift", headers=T, params={"dataset": "nope"}).status_code == 404
     r = client.post("/api/predict", headers=setup["R"], json={"title": "crash hang dataloss on save"}).json()
     assert r["severity"] == "high" and r["model_version"]
+
+
+def test_login_rate_limit_and_security_headers(client, setup):
+    from triage.security import email_limiter, ip_limiter
+    try:
+        codes = [client.post("/api/auth/login", json={"email": "victim@x.org", "password": f"guess{i}x"}).status_code for i in range(7)]
+        assert codes[:5] == [401] * 5 and codes[5:] == [429, 429]
+        r = client.post("/api/auth/login", json={"email": "victim@x.org", "password": "anything1"})
+        assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+        assert client.post("/api/auth/login", json={"email": "admin@x.org", "password": "admin123"}).status_code == 200  # others unaffected
+    finally:
+        email_limiter.fails.clear(); ip_limiter.fails.clear()
+    h = client.get("/api/health").headers
+    assert h["X-Content-Type-Options"] == "nosniff" and h["X-Frame-Options"] == "DENY" and "default-src 'self'" in h["Content-Security-Policy"]
+    assert h["Cache-Control"] == "no-store"
+    assert "Content-Security-Policy" not in client.get("/docs").headers                 # the docs page needs its CDN scripts

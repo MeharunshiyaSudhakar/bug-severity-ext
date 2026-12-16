@@ -11,6 +11,42 @@ from .db import get_db
 from .models import ROLES, User
 
 ITERATIONS = 240_000
+
+
+class LoginLimiter:
+    """Slows down password guessing: after `max_failures` failed sign-ins for one e-mail address (or from one client
+    address) within `window` seconds, further attempts are refused with 429 until the window passes."""
+
+    def __init__(self, max_failures: int = 5, window: float = 900):
+        import threading
+        self.max, self.window, self.fails, self.lock = max_failures, window, {}, threading.Lock()
+
+    def _recent(self, key, now):
+        return [t for t in self.fails.get(key, []) if now - t < self.window]
+
+    def retry_after(self, *keys) -> int:
+        import time
+        now = time.time()
+        with self.lock:
+            waits = [int(self.window - (now - r[0])) + 1 for k in keys if len(r := self._recent(k, now)) >= self.max]
+        return max(waits, default=0)
+
+    def failed(self, *keys):
+        import time
+        now = time.time()
+        with self.lock:
+            for k in keys:
+                self.fails[k] = self._recent(k, now) + [now]
+
+    def succeeded(self, *keys):
+        with self.lock:
+            for k in keys:
+                self.fails.pop(k, None)
+
+
+_window = float(os.environ.get("TRIAGE_LOGIN_WINDOW_SECONDS", "900"))
+email_limiter = LoginLimiter(int(os.environ.get("TRIAGE_LOGIN_MAX_FAILURES", "5")), _window)       # per account
+ip_limiter = LoginLimiter(int(os.environ.get("TRIAGE_LOGIN_MAX_FAILURES_IP", "20")), _window)     # per client address
 oauth2 = OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
 
 

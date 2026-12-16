@@ -1,11 +1,14 @@
-# Demo (triage assistant). scikit-learn must match the version that saved the model file (artifacts/*.joblib).
+# Severity Triage System - server. Versions are the ones it was built and tested with.
+# scikit-learn must match the version that saved the model files (app/backend/artifacts/*.joblib).
 scikit-learn==1.9.1
-numpy>=2.0
-scipy>=1.11
-pandas>=2.1
-joblib>=1.4
-fastapi>=0.110
-sqlalchemy>=2.0
-pyjwt>=2.8
-python-multipart>=0.0.9
-uvicorn>=0.29
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+joblib==1.6.0
+fastapi==0.168.1
+starlette==1.7.0
+pydantic==2.13.5
+sqlalchemy==2.1.10
+pyjwt==2.15.0
+python-multipart==0.0.32
+uvicorn==0.54.0

@@ -1,0 +1,7 @@
+# Tests and checks (not needed to run the system)
+-r requirements.txt
+pytest
+pytest-cov
+httpx
+playwright
+pip-audit

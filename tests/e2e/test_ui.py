@@ -95,9 +95,9 @@ def test_triager_queue_dashboard_drift(page, server):
     waiting = lambda: int(page.inner_text("h2 >> nth=0").split("(")[1].split()[0].replace(",", ""))
     n0 = waiting()
     page.keyboard.press("a")                                                # accept the model's level
-    page.wait_for_function(f"document.querySelector('h2').innerText.includes('({n0 - 1} waiting')")
+    page.wait_for_selector(f"h2:has-text('({n0 - 1} waiting')")         # (no wait_for_function: the CSP forbids eval)
     page.wait_for_selector(".decide"); page.keyboard.press("3")                          # set high
-    page.wait_for_function(f"document.querySelector('h2').innerText.includes('({n0 - 2} waiting')")
+    page.wait_for_selector(f"h2:has-text('({n0 - 2} waiting')")
     page.click("nav >> text=Dashboard"); page.wait_for_selector(".tiles .big")
     assert "reports" in page.inner_text(".tiles")
     page.click("nav >> text=Drift monitor"); page.wait_for_selector("text=Live drift monitor")

@@ -19,7 +19,7 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 from ..config import ROOT
-from ..models import DriftSnapshot, ModelVersion, Report
+from ..models import DriftSnapshot, ModelVersion, Prediction, Report
 from . import predictor, settings_store as S
 
 sys.path.insert(0, str(ROOT))
@@ -64,7 +64,7 @@ def compute(db: Session, project_id: int | None = None) -> dict:
     min_n = S.get(db, "drift_min_reports")
     drop, oov_rise = S.get(db, "drift_alert_drop"), S.get(db, "drift_alert_oov_rise")
     mix_shift = S.get(db, "drift_alert_mix_shift")
-    stmt = select(Report).where(Report.status == "triaged").options(selectinload(Report.predictions), selectinload(Report.decisions))
+    stmt = select(Report).where(Report.status == "triaged").options(selectinload(Report.predictions).defer(Prediction.explanation).defer(Prediction.scores), selectinload(Report.decisions))
     if project_id:
         stmt = stmt.where(Report.project_id == project_id)
     reps = db.scalars(stmt).all()
