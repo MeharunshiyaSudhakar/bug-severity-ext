@@ -1,6 +1,7 @@
 """Drift and retraining experiment (RQ-E2).
 
-  python scripts/run_drift.py --data data/bugsrepo_bmo.csv --start 2021-01-01 --out results/drift
+  python scripts/run_drift.py --data data/bugsrepo_bmo.csv --start 2022-01-01 --window-days 365 --out results/drift_bugsrepo
+  python scripts/run_drift.py --data data/msr2013_timelines.csv.gz --start 2008-01-01 --window-days 730 --C 0.03 --out results/drift_msr2013
 
 Writes windows.csv (one row per window x strategy), predictions.npz, and summary.json with paired tests:
 per strategy pair, a paired bootstrap on the pooled test rows and a Wilcoxon signed-rank test over windows,
@@ -33,7 +34,11 @@ def main():
     ap.add_argument("--max-features", type=int, default=150_000)
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    df, rep = D.prepare(D.load_table(a.data))
+    raw = D.load_table(a.data)
+    if "sev_final" in raw.columns:                     # a timelines file (scripts/msr_timelines.py): final label
+        raw = raw.rename(columns={"sev_final": "severity"})[
+            ["report_id", "title", "description", "severity", "component", "product", "created_at"]]
+    df, rep = D.prepare(raw)
     t0 = time.time()
     win, pr = R.run(df, pd.Timestamp(a.start), freq=a.freq, window_days=a.window_days, C=a.C,
                     max_features=a.max_features)

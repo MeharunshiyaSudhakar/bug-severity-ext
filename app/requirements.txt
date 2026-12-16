@@ -1,0 +1,8 @@
+# Demo (triage assistant). scikit-learn must match the version that saved the model file (artifacts/*.joblib).
+scikit-learn==1.9.1
+numpy>=2.0
+scipy>=1.11
+pandas>=2.1
+joblib>=1.4
+fastapi>=0.110
+uvicorn>=0.29
