@@ -26,7 +26,9 @@ def sh(cmd):
     if r.returncode: raise SystemExit(f"failed: {cmd}")
 sh("python -m pytest -q")
 # BugsRepo metadata (Zenodo record 15004067)
-meta = f"{W}/Bug_meta_data_230k_all.csv"
+found = sorted(glob.glob("/kaggle/input/**/Bug_meta_data_230k_all.csv", recursive=True))
+meta = found[0] if found else f"{W}/Bug_meta_data_230k_all.csv"
+print("BugsRepo metadata:", meta, flush=True)
 if not os.path.exists(meta):
     rec = json.loads(urllib.request.urlopen("https://zenodo.org/api/records/15004067", timeout=60).read())
     files = rec["files"] if isinstance(rec["files"], list) else list(rec["files"].get("entries", {}).values())
@@ -53,8 +55,24 @@ def main():
     b64 = base64.b64encode(buf.getvalue()).decode()
     out = ROOT / "kaggle" / "nb08_cell.py"
     out.parent.mkdir(exist_ok=True)
-    out.write_text(f'BUNDLE = "{b64}"\n' + TEMPLATE)
+    lines = [b64[i:i + 76] for i in range(0, len(b64), 76)]          # short lines: editors choke on one 25 kB line
+    out.write_text("BUNDLE = (\n" + "".join(f'    "{l}"\n' for l in lines) + ")\n" + TEMPLATE)
     print(out, out.stat().st_size, "bytes")
+    import json
+    src = out.read_text()
+    nb = {"nbformat": 4, "nbformat_minor": 5,
+          "metadata": {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
+                       "language_info": {"name": "python"}},
+          "cells": [{"cell_type": "markdown", "id": "intro", "metadata": {}, "source": [
+                         "# Bug Severity 08 - Bugzilla history, filing-time labels and drift\n",
+                         "Settings: Internet ON, CPU. Inputs: BugsRepo metadata (bugsrepo dataset) and the output of notebook 06 "
+                         "(data/bugsrepo_bmo.csv). The code is embedded in the next cell; its source is in the private repository "
+                         "bug-severity-ext (scripts/make_kaggle_cell.py builds this notebook)."]},
+                    {"cell_type": "code", "id": "run", "metadata": {}, "execution_count": None, "outputs": [],
+                     "source": src.splitlines(keepends=True)}]}
+    nbp = ROOT / "kaggle" / "bug_severity_08.ipynb"
+    nbp.write_text(json.dumps(nb, indent=1))
+    print(nbp)
 
 
 if __name__ == "__main__":
