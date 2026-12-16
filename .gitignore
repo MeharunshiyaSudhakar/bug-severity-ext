@@ -4,3 +4,5 @@ data/
 *.npz
 results/**/timelines.csv
 node_modules/
+app/backend/triage.db
+app/backend/.secret_key

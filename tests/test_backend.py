@@ -1,0 +1,168 @@
+"""API tests for the triage system: login and roles, projects, report intake (form, CSV, Bugzilla, GitHub)."""
+import json, sys
+from pathlib import Path
+import joblib
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "app" / "backend")); sys.path.insert(0, str(ROOT / "tests"))
+pytest.importorskip("fastapi"); pytest.importorskip("sqlalchemy"); pytest.importorskip("jwt")
+from fastapi.testclient import TestClient
+from test_app import _frame
+from triage_model import TriageModel
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("triage")
+    tr, va = _frame(600, 1), _frame(200, 2)
+    ftr, fva = tr["severity"].to_numpy().copy(), va["severity"].to_numpy().copy()
+    ftr[:60] = 1; fva[:20] = 1                                     # some reporter severities differ from the final one
+    m = TriageModel(Cs=(0.1,), n_similar_pool=100).fit(tr, va, ftr, fva)
+    joblib.dump(m, tmp / "tiny.joblib"); (tmp / "tiny.json").write_text(json.dumps({"data": "synthetic", "test": {}}))
+    from triage import config, db
+    config.settings.artifacts, config.settings.model_name = tmp, "tiny"
+    config.settings.secret_key = "test-secret-" + "x" * 32
+    db.configure(f"sqlite:///{tmp / 't.db'}")
+    from triage.main import create_app
+    from triage.models import User
+    from triage.security import hash_password
+    db.init_db()
+    with db.SessionLocal() as s:
+        s.add(User(email="admin@x.org", name="Admin", role="admin", password_hash=hash_password("admin123")))
+        s.commit()
+    with TestClient(create_app(serve_frontend=False)) as c:
+        yield c
+
+
+def login(c, email, pw):
+    r = c.post("/api/auth/login", json={"email": email, "password": pw})
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture(scope="module")
+def setup(client):
+    A = login(client, "admin@x.org", "admin123")
+    for email, role in (("tri@x.org", "triager"), ("rep@x.org", "reporter"), ("rep2@x.org", "reporter")):
+        r = client.post("/api/users", headers=A, json={"email": email, "name": role, "password": "pass1234", "role": role})
+        assert r.status_code == 201, r.text
+    p = client.post("/api/projects", headers=A, json={"key": "FX", "name": "Firefox", "tracker": "bugzilla"}).json()
+    return {"A": A, "T": login(client, "tri@x.org", "pass1234"), "R": login(client, "rep@x.org", "pass1234"),
+            "R2": login(client, "rep2@x.org", "pass1234"), "pid": p["id"]}
+
+
+def test_login_and_roles(client, setup):
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.post("/api/auth/login", json={"email": "admin@x.org", "password": "wrong"}).status_code == 401
+    assert client.get("/api/auth/me", headers=setup["T"]).json()["role"] == "triager"
+    assert client.get("/api/users", headers=setup["R"]).status_code == 403
+    assert client.post("/api/projects", headers=setup["T"], json={"key": "NO", "name": "x"}).status_code == 403
+    assert client.post("/api/users", headers=setup["A"], json={"email": "w@x.org", "name": "w", "password": "short"}).status_code == 400
+    assert client.post("/api/users", headers=setup["A"], json={"email": "tri@x.org", "name": "d", "password": "pass1234"}).status_code == 409
+    me = client.get("/api/auth/me", headers=setup["A"]).json()
+    assert client.patch(f"/api/users/{me['id']}", headers=setup["A"], json={"role": "reporter"}).status_code == 400
+
+
+def test_deactivated_user_cannot_sign_in(client, setup):
+    r = client.post("/api/users", headers=setup["A"], json={"email": "gone@x.org", "name": "g", "password": "pass1234"})
+    uid = r.json()["id"]
+    tok = login(client, "gone@x.org", "pass1234")
+    client.patch(f"/api/users/{uid}", headers=setup["A"], json={"is_active": False})
+    assert client.get("/api/auth/me", headers=tok).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "gone@x.org", "password": "pass1234"}).status_code == 403
+
+
+def test_submit_report_is_predicted(client, setup):
+    r = client.post("/api/reports", headers=setup["R"], json={"project_id": setup["pid"], "title": "crash hang with dataloss",
+                                                             "reporter_severity": "Minor"})
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["prediction"]["severity"] == "high" and d["source"] == "form" and d["reporter_severity"] == "minor"
+    assert d["prediction"]["explanation"]["review"]["model_agrees"] is False
+    assert client.get(f"/api/reports/{d['id']}", headers=setup["R2"]).status_code == 404       # not theirs
+    assert client.get(f"/api/reports/{d['id']}", headers=setup["T"]).status_code == 200
+    mine = client.get("/api/reports", headers=setup["R"]).json()
+    assert mine["total"] >= 1 and all(i["created_by"] == d["created_by"] for i in mine["items"])
+    assert client.get("/api/reports", headers=setup["R2"]).json()["total"] == 0
+
+
+def test_csv_import_skips_duplicates(client, setup):
+    csv = "id,title,description,severity,component\n1,typo cosmetic label,,trivial,ui\n2,crash hang dataloss,boom,,core\n2,crash again dup,,,\n3,ab,,,\n"
+    r = client.post("/api/imports/csv", headers=setup["T"], data={"project_id": setup["pid"]},
+                    files={"file": ("r.csv", csv.encode(), "text/csv")})
+    j = r.json(); assert r.status_code == 201 and j["status"] == "done", r.text
+    assert (j["n_imported"], j["n_skipped"]) == (2, 1)
+    r = client.post("/api/imports/csv", headers=setup["T"], data={"project_id": setup["pid"]},
+                    files={"file": ("r.csv", csv.encode(), "text/csv")})
+    assert (r.json()["n_imported"], r.json()["n_skipped"]) == (0, 3)
+    bad = client.post("/api/imports/csv", headers=setup["T"], data={"project_id": setup["pid"]},
+                      files={"file": ("b.csv", b"foo,bar\n1,2\n", "text/csv")}).json()
+    assert bad["status"] == "failed" and "title" in bad["error"]
+    assert client.post("/api/imports/csv", headers=setup["R"], data={"project_id": setup["pid"]},
+                       files={"file": ("r.csv", csv.encode(), "text/csv")}).status_code == 403
+    flagged = client.get("/api/reports", headers=setup["T"], params={"level": 2, "q": "crash"}).json()
+    assert flagged["total"] >= 1
+
+
+def test_bugzilla_import(client, setup):
+    from triage.routers import imports
+    calls = []
+
+    def fake(url, headers=None):
+        calls.append(url)
+        if "/rest/bug?" in url:
+            return 200, {"bugs": [{"id": 101, "summary": "Browser crash hang on startup", "component": "General",
+                                   "severity": "--", "creation_time": "2024-03-01T10:00:00Z", "type": "defect"},
+                                  {"id": 102, "summary": "typo cosmetic in menu label", "component": "UI",
+                                   "severity": "S4", "creation_time": "2024-03-02T10:00:00Z", "type": "defect"}]}
+        return 200, {"bugs": {"101": {"comments": [{"count": 0, "text": "dataloss after crash"}]},
+                              "102": {"comments": [{"count": 0, "text": "label typo"}]}}}
+    imports.FETCH["fn"] = fake
+    try:
+        r = client.post("/api/imports/bugzilla", headers=setup["T"],
+                        json={"project_id": setup["pid"], "product": "Firefox", "since": "2024-03-01", "limit": 10})
+    finally:
+        from triage.services import importers
+        imports.FETCH["fn"] = importers.http_fetch
+    j = r.json(); assert j["status"] == "done" and j["n_imported"] == 2, r.text
+    assert "product=Firefox" in calls[0] and "type=defect" in calls[0]
+    items = client.get("/api/reports", headers=setup["T"], params={"q": "101"}).json()["items"]
+    assert items[0]["reporter_severity"] == "" and items[0]["description"] == "dataloss after crash"
+    assert items[0]["prediction"]["severity"] == "high"
+
+
+def test_github_import_never_stores_token(client, setup):
+    from triage.routers import imports
+    pages = {"1": [{"number": 7, "title": "crash hang dataloss on save", "body": "trace", "created_at": "2024-01-01T00:00:00Z",
+                    "labels": [{"name": "severity: critical"}, {"name": "component: editor"}]},
+                   {"number": 8, "title": "a pull request", "pull_request": {}, "labels": []},
+                   {"number": 9, "title": "wrong layout option in menu", "body": None, "created_at": "2024-01-02T00:00:00Z", "labels": []}],
+             "2": []}
+    seen = {}
+
+    def fake(url, headers=None):
+        seen["auth"] = (headers or {}).get("Authorization")
+        from urllib.parse import parse_qs, urlsplit
+        return 200, pages[parse_qs(urlsplit(url).query)["page"][0]]
+    imports.FETCH["fn"] = fake
+    try:
+        r = client.post("/api/imports/github", headers=setup["T"],
+                        json={"project_id": setup["pid"], "repo": "octo/app", "token": "secret-token", "limit": 50})
+    finally:
+        from triage.services import importers
+        imports.FETCH["fn"] = importers.http_fetch
+    j = r.json(); assert j["status"] == "done" and j["n_imported"] == 2, r.text
+    assert seen["auth"] == "Bearer secret-token"
+    assert "secret-token" not in json.dumps(j) and j["params"]["used_token"] is True
+    jobs = client.get("/api/imports", headers=setup["T"]).json()
+    assert all("secret-token" not in json.dumps(x) for x in jobs)
+    it = client.get("/api/reports", headers=setup["T"], params={"q": "7"}).json()["items"][0]
+    assert it["reporter_severity"] == "critical" and it["component"] == "editor" and it["source"] == "github"
+
+
+def test_predict_and_model_endpoints(client, setup):
+    r = client.post("/api/predict", headers=setup["R"], json={"title": "typo cosmetic label"}).json()
+    assert r["severity"] == "low" and r["model_version"] == "tiny"
+    assert client.get("/api/model", headers=setup["R"]).json()["name"] == "tiny"
+    assert client.post("/api/predict", json={"title": "typo"}).status_code == 401

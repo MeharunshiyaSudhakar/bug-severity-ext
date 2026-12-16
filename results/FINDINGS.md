@@ -32,6 +32,24 @@ Paired bootstrap on the test reports (A minus B, Macro-F1):
 
 Change detector (will triagers change the filed severity?): base rate 4.5%, average precision 0.119 [0.110, 0.129]; reviewing the top 5% finds 22% of changes at precision 20%; at the validation-tuned threshold: precision 0.184, recall 0.335.
 
+## Drift and retraining: bugsrepo
+
+- 11 quarterly test windows, 50,609 test reports; first window starts 2022-01-01.
+
+| Strategy | pooled Macro-F1 | QWK | MAE |
+|---|---|---|---|
+| static | 0.632 | 0.651 | 0.242 |
+| recal | 0.642 | 0.655 | 0.248 |
+| expanding | 0.655 | 0.673 | 0.235 |
+| sliding | 0.656 | 0.670 | 0.237 |
+
+| Comparison | Macro-F1 diff [95% CI] | windows better / worse | Wilcoxon p (Holm) |
+|---|---|---|---|
+| expanding vs static | +0.023 [+0.020, +0.027] | 10 / 0 | 0.0078 |
+| sliding vs static | +0.024 [+0.020, +0.029] | 10 / 0 | 0.0078 |
+| recal vs static | +0.009 [+0.006, +0.013] | 8 / 2 | 0.0391 |
+| sliding vs expanding | +0.001 [-0.003, +0.005] | 1 / 9 | 0.0840 |
+
 ## Drift and retraining: msr2013
 
 - 20 quarterly test windows, 144,489 test reports; first window starts 2008-01-01.

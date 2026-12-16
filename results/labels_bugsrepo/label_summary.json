@@ -1,0 +1,32 @@
+{
+ "n_bugs": 71879,
+ "filed_with_severity": 0.5633216934014107,
+ "first_set_found": 1.0,
+ "first_equals_final": 0.9636750650398587,
+ "first_to_final_up": 0.013773146537931802,
+ "first_to_final_down": 0.02255178842220955,
+ "hours_to_first_set_median": 0.0,
+ "set_within_24h": 0.6724356209741371,
+ "set_within_7d": 0.8085254385842875,
+ "history_last_differs_from_snapshot": 0.004674522461358672,
+ "transitions_first_to_final": {
+  "high": {
+   "high": 5012,
+   "low": 182,
+   "medium": 1122
+  },
+  "low": {
+   "high": 110,
+   "low": 37892,
+   "medium": 439
+  },
+  "medium": {
+   "high": 441,
+   "low": 317,
+   "medium": 26364
+  }
+ },
+ "n_sample": 71879,
+ "n_with_history": 71879,
+ "_source": "Kaggle notebook 'Bug Severity 08 - Bugzilla History and Drift', version 1, output ext_results/labels/label_summary.json"
+}

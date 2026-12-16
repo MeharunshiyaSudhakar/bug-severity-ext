@@ -29,17 +29,3 @@ def test_triage_model_predicts_and_explains():
     assert r["review"]["reporter_level"] == "low" and r["review"]["model_agrees"] is False and "flag" in r["review"]
     assert 0 <= r["validation_accuracy_at_this_confidence"] <= 1
     assert m.predict("typo in label")["severity"] == "low"
-
-
-def test_api_contract(tmp_path, monkeypatch):
-    pytest.importorskip("fastapi"); pytest.importorskip("httpx")
-    import joblib, json
-    m = TriageModel(Cs=(0.1,), n_similar_pool=50).fit(_frame(300, 3), _frame(100, 4))
-    joblib.dump(m, tmp_path / "t.joblib"); (tmp_path / "t.json").write_text(json.dumps({"name": "t"}))
-    monkeypatch.setenv("TRIAGE_MODEL", "t"); monkeypatch.setenv("TRIAGE_ARTIFACTS", str(tmp_path))
-    import importlib, api
-    importlib.reload(api)
-    from fastapi.testclient import TestClient
-    c = TestClient(api.app)
-    assert c.post("/api/predict", json={"title": "crash hang dataloss"}).json()["severity"] == "high"
-    assert c.post("/api/predict", json={"title": "x"}).status_code == 422
