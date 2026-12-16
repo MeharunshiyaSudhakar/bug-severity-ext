@@ -38,3 +38,18 @@ def test_create_admin_reads_password_from_environment(tmp_path):
 def test_entrypoint_passes_no_password_on_the_command_line():
     s = (ROOT / "docker" / "entrypoint.sh").read_text()
     assert "--password-env TRIAGE_ADMIN_PASSWORD" in s and '--password "$' not in s
+
+
+def test_bugsrepo_model_regression():
+    """The BugsRepo production model (Kaggle nb09, re-saved with scikit-learn 1.9.1): fixed outputs on four probe reports."""
+    import json, pytest
+    path = BACKEND / "artifacts" / "bugsrepo.joblib"
+    if not path.exists():
+        pytest.skip("bugsrepo model not present")
+    m = joblib.load(path)
+    d = json.loads((ROOT / "tests" / "data_bugsrepo_probe.json").read_text())
+    got = [{"level": r["level"], "scores": r["scores"], "flag": (r["review"] or {}).get("flag")}
+           for r in m.predict_many([tuple(x) for x in d["probe"]])]
+    assert got == d["expected"]
+    meta = json.loads((BACKEND / "artifacts" / "bugsrepo.json").read_text())
+    assert meta["test"]["macro_f1"] == 0.6272 and "1.9.1" in meta["provenance"]

@@ -107,6 +107,7 @@ def test_triager_queue_dashboard_drift(page, server):
 def test_admin_models_settings_audit(page, server):
     sign_in(page, server, "admin@demo.local")
     page.click("nav >> text=Models"); page.wait_for_selector("text=Model versions")
+    page.wait_for_selector("table tbody tr >> text=msr2013")              # rows load after the heading
     assert "msr2013" in page.inner_text("table") and "active" in page.inner_text("table")
     page.click("nav >> text=Admin"); page.click("button:has-text('Settings')"); page.wait_for_selector("code:has-text('drift_min_reports')")
     row = page.locator("tr", has=page.locator("code:has-text('drift_min_reports')"))

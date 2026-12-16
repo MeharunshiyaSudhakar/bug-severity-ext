@@ -23,7 +23,9 @@ def register_artifacts(db: Session):
             continue
         if db.scalar(select(ModelVersion).where(ModelVersion.name == name)) is None:
             meta = json.loads(meta_file.read_text())
-            db.add(ModelVersion(name=name, file=f"{name}.joblib", dataset=meta.get("data", ""), metrics=meta))
+            note = "shipped with the system" if not name.startswith("retrain-") else "found in the artifacts folder"
+            db.add(ModelVersion(name=name, file=f"{name}.joblib", dataset=meta.get("data", ""), metrics=meta,
+                                notes=f"{note}; trained on {meta.get('data', 'unknown data')}"))
     db.flush()
     if db.scalar(select(ModelVersion).where(ModelVersion.is_active)) is None:
         mv = db.scalar(select(ModelVersion).where(ModelVersion.name == settings.model_name)) or \

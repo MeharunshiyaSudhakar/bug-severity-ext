@@ -1,0 +1,62 @@
+{
+ "probe": [
+  [
+   "Firefox crashes on startup after update",
+   "Segfault in libxul when opening a new window",
+   "General",
+   "S2"
+  ],
+  [
+   "Typo in the preferences dialog label",
+   "",
+   "Settings UI",
+   "S4"
+  ],
+  [
+   "Page renders slowly when scrolling long tables",
+   "Layout is janky on large pages",
+   "Layout",
+   ""
+  ],
+  [
+   "Data loss: bookmarks disappear after sync",
+   "All bookmarks deleted",
+   "Sync",
+   "S3"
+  ]
+ ],
+ "expected": [
+  {
+   "level": 2,
+   "scores": [
+    0.4971,
+    -0.5084
+   ],
+   "flag": true
+  },
+  {
+   "level": 1,
+   "scores": [
+    0.2098,
+    -0.7658
+   ],
+   "flag": false
+  },
+  {
+   "level": 1,
+   "scores": [
+    0.4978,
+    -0.8684
+   ],
+   "flag": null
+  },
+  {
+   "level": 1,
+   "scores": [
+    0.2956,
+    -0.679
+   ],
+   "flag": false
+  }
+ ]
+}

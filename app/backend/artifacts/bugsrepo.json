@@ -1,0 +1,43 @@
+{
+ "name": "bugsrepo",
+ "data": "bugsrepo_timelines.csv.gz",
+ "trained_seconds": 58.3,
+ "n_train_val_test": [
+  50125,
+  7161,
+  14321
+ ],
+ "period": [
+  "2021-01-27",
+  "2024-11-15"
+ ],
+ "test_period_start": "2023-11-12",
+ "test": {
+  "macro_f1": 0.6272,
+  "qwk": 0.6613,
+  "mae": 0.2439,
+  "accuracy": 0.766
+ },
+ "model": "TF-IDF word 1-2 grams + ordinal LinearSVC (2 cumulative tasks), thresholds tuned on validation",
+ "C": 0.03,
+ "val_macro_f1": 0.6674,
+ "thresholds": [
+  -0.0812,
+  -0.624
+ ],
+ "reliability_by_confidence": {
+  "low": 0.628,
+  "medium": 0.775,
+  "high": 0.918
+ },
+ "vocabulary": 150000,
+ "similar_pool": 30000,
+ "change_detector": {
+  "threshold": -0.6236602279039729,
+  "val_ap": 0.20646856216412166,
+  "trained_on": 29155,
+  "val_precision": 0.3284671532846715,
+  "val_base_rate": 0.028753110312413604
+ },
+ "provenance": "Trained on Kaggle (notebook 'Bug Severity 09 - BugsRepo Labels and Model' v2) with scikit-learn 1.6.1; re-saved with scikit-learn 1.9.1 on 2026-12-17 after checking that the vectorizer, both ordinal SVMs and the second-look detector give identical outputs under 1.9.1, and that predictions on 3,000 reports are identical before and after; stored report texts cut to the 200 characters the app shows."
+}

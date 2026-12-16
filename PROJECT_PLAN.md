@@ -23,7 +23,7 @@ Research results
 2. MSR 2013: reporter's severity vs final severity; drift and retraining - done
 3. BugsRepo: Bugzilla histories of 71,879 defects; drift and retraining (Kaggle nb08) - done
 4. BugsRepo: reporter's severity vs final severity; production model (Kaggle nb09) - done
-5. You: download the outputs of nb08-nb11 from Kaggle and attach them in the chat
+5. Outputs of nb08-nb11 downloaded from Kaggle (through your Chrome) and added to the repository - done
 6. LLM comparison: zero-shot and few-shot (nb10), LoRA fine-tune (nb11), same test reports and tests - done
 
 System design and build
