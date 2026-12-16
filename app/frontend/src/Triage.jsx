@@ -1,93 +1,68 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { api } from "./api.js";
+import Prediction from "./Prediction.jsx";
 
+const SEVERITIES = ["", "trivial", "minor", "normal", "major", "critical", "blocker", "S1", "S2", "S3", "S4"];
 const EXAMPLES = [
   { title: "Browser crashes when closing a tab with a playing video", description: "", reporter_severity: "normal" },
   { title: "Typo in the preferences dialog label", description: "", reporter_severity: "major" },
-  { title: "Debugger hangs on breakpoint in generic method", description: "", reporter_severity: "normal" },
 ];
-const SEVERITIES = ["", "trivial", "minor", "normal", "major", "critical", "blocker", "S1", "S2", "S3", "S4"];
 
-export default function Triage({ info }) {
-  const [form, setForm] = useState({ title: "", description: "", component: "", reporter_severity: "" });
+export default function Triage({ projects }) {
+  const [form, setForm] = useState({ project_id: "", title: "", description: "", component: "", reporter_severity: "" });
   const [res, setRes] = useState(null);
+  const [saved, setSaved] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  useEffect(() => { if (!form.project_id && projects.length) setForm((f) => ({ ...f, project_id: String(projects[0].id) })); }, [projects]);
 
-  async function submit(e) {
-    e && e.preventDefault();
-    setBusy(true); setErr(null);
+  async function run(save) {
+    setBusy(true); setErr(null); setSaved(null);
     try {
-      const body = { ...form, component: form.component || null, reporter_severity: form.reporter_severity || null };
-      const r = await fetch("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
-      setRes(await r.json());
-    } catch (x) {
-      setErr(String(x.message || x));
-    } finally {
-      setBusy(false);
-    }
+      if (save) {
+        const r = await api("/api/reports", { method: "POST", body: { ...form, project_id: Number(form.project_id) } });
+        setRes(r.prediction); setSaved(r);
+      } else {
+        setRes(await api("/api/predict", { method: "POST", body: { title: form.title, description: form.description,
+          component: form.component || null, reporter_severity: form.reporter_severity || null } }));
+      }
+    } catch (x) { setErr(x.message); } finally { setBusy(false); }
   }
 
   return (
     <div className="grid">
-      <form className="card" onSubmit={submit}>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); run(true); }}>
         <h2>New report</h2>
+        <label>Project
+          <select value={form.project_id} onChange={set("project_id")} required>
+            {projects.length === 0 && <option value="">no project yet — an admin creates one</option>}
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.key} — {p.name}</option>)}
+          </select>
+        </label>
         <label>Title<input value={form.title} onChange={set("title")} placeholder="Short summary of the problem" required minLength={3} /></label>
         <label>Description<textarea rows={6} value={form.description} onChange={set("description")} placeholder="Steps to reproduce, expected and actual result" /></label>
         <div className="row">
           <label>Component<input value={form.component} onChange={set("component")} placeholder="optional" /></label>
-          <label>Reporter's severity
+          <label>Your severity
             <select value={form.reporter_severity} onChange={set("reporter_severity")}>
               {SEVERITIES.map((s) => <option key={s} value={s}>{s || "not given"}</option>)}
             </select>
           </label>
         </div>
         <div className="row">
-          <button className="primary" disabled={busy || form.title.length < 3}>{busy ? "Predicting…" : "Predict severity"}</button>
-          <span className="examples">Try:{" "}
-            {EXAMPLES.map((x, i) => (
-              <button type="button" key={i} className="link" onClick={() => { setForm({ ...form, ...x }); setRes(null); }}>example {i + 1}</button>
-            ))}
-          </span>
+          <button className="primary" disabled={busy || form.title.length < 3 || !form.project_id}>{busy ? "Working…" : "Submit report"}</button>
+          <button type="button" className="secondary" disabled={busy || form.title.length < 3} onClick={() => run(false)}>Preview only</button>
+          <span className="examples">Try: {EXAMPLES.map((x, i) => (
+            <button type="button" key={i} className="link" onClick={() => { setForm({ ...form, ...x }); setRes(null); setSaved(null); }}>example {i + 1}</button>
+          ))}</span>
         </div>
+        {saved && <div className="ok">Saved as report #{saved.id}.</div>}
         {err && <div className="error">{err}</div>}
       </form>
-
       <section className="card">
         <h2>Prediction</h2>
-        {!res && <p className="muted">Enter a report and press Predict.</p>}
-        {res && (
-          <>
-            <div className="verdict">
-              <span className={`pill ${res.severity}`}>{res.severity}</span>
-              <span>confidence <b>{res.confidence}</b> — on validation data, predictions this confident were right{" "}
-                <b>{Math.round(res.validation_accuracy_at_this_confidence * 100)}%</b> of the time</span>
-            </div>
-            {res.review && (
-              <div className={res.review.flag ? "review flag" : "review"}>
-                Reporter said <b>{res.review.reporter_level}</b>; the model {res.review.model_agrees ? "agrees" : "disagrees"}.
-                {"flag" in res.review && (res.review.flag
-                  ? " Triagers often change reports like this one — worth a second look."
-                  : " Triagers rarely change reports like this one.")}
-              </div>
-            )}
-            <div className="terms">
-              <div><h3>Pushed toward higher</h3>{res.toward_higher.length ? res.toward_higher.map((t) => <code key={t.term}>{t.term}</code>) : <span className="muted">none</span>}</div>
-              <div><h3>Pushed toward lower</h3>{res.toward_lower.length ? res.toward_lower.map((t) => <code key={t.term}>{t.term}</code>) : <span className="muted">none</span>}</div>
-            </div>
-            <p className="muted small">Words weighed at the {res.boundary} decision, the one that set this prediction.</p>
-            <h3>Similar past reports</h3>
-            <table>
-              <thead><tr><th>Report</th><th>Text</th><th>Final severity</th><th>Similarity</th></tr></thead>
-              <tbody>
-                {res.similar.map((s) => (
-                  <tr key={s.report_id}><td>{s.report_id}</td><td>{s.text}</td><td><span className={`pill small ${s.severity}`}>{s.severity}</span></td><td>{s.similarity.toFixed(2)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
+        {!res ? <p className="muted">Submit a report, or preview a prediction without saving.</p> : <Prediction p={res} />}
       </section>
     </div>
   );

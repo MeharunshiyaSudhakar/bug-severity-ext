@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { api } from "./api.js";
 
 const STRATS = [
   ["static", "Static (never updated)", "#8a8a8a", "6 4"],
   ["recal", "Recalibrate thresholds", "#b5651d", "2 3"],
-  ["sliding", "Retrain, last 2 years", "#2a7ab8", "0"],
+  ["sliding", "Retrain, recent window only", "#2a7ab8", "0"],
   ["expanding", "Retrain, all history", "#1b4f72", "0"],
 ];
 
@@ -38,21 +39,32 @@ function Chart({ windows }) {
   );
 }
 
+const TITLES = { bugsrepo: "BugsRepo, Mozilla 2022–2024", msr2013: "MSR 2013, Eclipse and Mozilla 2008–2012" };
+
 export default function Drift() {
+  const [ds, setDs] = useState("bugsrepo");
   const [d, setD] = useState(null);
   const [err, setErr] = useState(null);
-  useEffect(() => {
-    fetch("/api/drift?dataset=msr2013").then((r) => (r.ok ? r.json() : Promise.reject(r.statusText))).then(setD).catch((e) => setErr(String(e)));
-  }, []);
-  if (err) return <div className="error">{err}</div>;
-  if (!d) return <p className="muted">Loading…</p>;
+  useEffect(() => { setD(null); setErr(null); api("/api/research/drift", { params: { dataset: ds } }).then(setD).catch((e) => setErr(e.message)); }, [ds]);
   return (
     <div className="card">
-      <h2>Does the model age? Quarterly test windows, MSR 2013 (2008–2012)</h2>
+      <div className="row between"><h2>Does the model age? Quarterly test windows — {TITLES[ds]}</h2>
+        <select value={ds} onChange={(e) => setDs(e.target.value)}><option value="bugsrepo">BugsRepo</option><option value="msr2013">MSR 2013</option></select></div>
+      {err && <div className="error">{err}</div>}
+      {!d ? <p className="muted">Loading…</p> : <DriftBody d={d} />}
+    </div>
+  );
+}
+
+function DriftBody({ d }) {
+  return (
+    <>
       <div className="legend">{STRATS.map(([s, label, c, dash]) => (
         <span key={s}><svg width="26" height="8"><line x1="0" x2="26" y1="4" y2="4" stroke={c} strokeWidth="2" strokeDasharray={dash} /></svg>{label}</span>
       ))}</div>
-      <Chart windows={d.windows} />
+      {d.windows.length > 0 ? <Chart windows={d.windows} /> : <p className="muted small">Per-quarter results for this dataset are not loaded yet; pooled results below.</p>}
+      <table><thead><tr><th>Strategy</th><th>Macro-F1 (all test reports)</th><th>QWK</th><th>MAE</th></tr></thead>
+        <tbody>{STRATS.map(([s, label]) => d.pooled[s] && <tr key={s}><td>{label}</td><td>{d.pooled[s].macro_f1.toFixed(3)}</td><td>{d.pooled[s].qwk.toFixed(3)}</td><td>{d.pooled[s].mae.toFixed(3)}</td></tr>)}</tbody></table>
       <table>
         <thead><tr><th>Comparison</th><th>Macro-F1 difference [95% CI]</th><th>Quarters better / worse</th><th>Wilcoxon p (Holm)</th></tr></thead>
         <tbody>
@@ -61,6 +73,6 @@ export default function Drift() {
           ))}
         </tbody>
       </table>
-    </div>
+    </>
   );
 }

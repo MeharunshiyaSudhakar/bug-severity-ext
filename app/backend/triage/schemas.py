@@ -2,9 +2,13 @@
 from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from typing import Annotated
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Role = Literal["reporter", "triager", "admin"]
+# a plain address check: internal domains such as college.local must be allowed
+EmailStr = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=255,
+                                            pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
 
 
 class LoginIn(BaseModel):

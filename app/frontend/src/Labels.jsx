@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { api } from "./api.js";
 
 const NAMES = ["low", "medium", "high"];
 const ROWS = [
@@ -12,7 +13,7 @@ export default function Labels() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState(null);
   useEffect(() => {
-    fetch("/api/labels?dataset=msr2013").then((r) => (r.ok ? r.json() : Promise.reject(r.statusText))).then(setD).catch((e) => setErr(String(e)));
+    api("/api/research/labels", { params: { dataset: "msr2013" } }).then(setD).catch((e) => setErr(e.message));
   }, []);
   if (err) return <div className="error">{err}</div>;
   if (!d) return <p className="muted">Loading…</p>;

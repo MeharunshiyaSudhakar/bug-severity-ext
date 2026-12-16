@@ -4,17 +4,23 @@ Extension of the leak-free bug-severity prediction study (8th-semester project, 
 severity labels at filing time, concept drift and retraining, small LLMs under the same protocol, and a triage-assistant
 demo. Plan and timeline: `PROJECT_PLAN.md`.
 
-## Run the demo (triage assistant)
+## Run the system
 
 ```bash
 pip install -r app/requirements.txt
-uvicorn api:app --app-dir app/backend --port 8000
-# open http://localhost:8000
+cd app/backend
+python -m triage.cli create-admin --email you@college.edu --name "Your Name"   # asks for a password
+uvicorn api:app --port 8000                                                     # open http://localhost:8000
 ```
 
-The trained model (`app/backend/artifacts/msr2013.joblib`) and the built web app (`app/frontend/dist`) are in the
-repository, so Node is not needed to run the demo. To change the front end: `cd app/frontend && npm install && npm run dev`
-(port 5173, forwards `/api` to port 8000), then `npm run build`.
+Sign in as the admin, add users (reporter, triager, admin) and a project on the Admin page, then submit or import
+reports. For a quick try-out, `python -m triage.cli demo-data` creates three demo users (password `demo1234`) and a
+Firefox project — for local demos only.
+
+The trained model (`app/backend/artifacts/*.joblib`) and the built web app (`app/frontend/dist`) are in the repository,
+so Node is not needed to run the system. To change the front end: `cd app/frontend && npm install && npm run dev`
+(port 5173, forwards `/api` to port 8000), then `npm run build`. Design: `docs/DESIGN.md`. API documentation:
+http://localhost:8000/docs while the server runs.
 
 ## Reproduce the experiments
 
