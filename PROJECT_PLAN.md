@@ -16,24 +16,43 @@ Jira and GitHub trackers: future work (conclusion of the report and paper).
 
 ## Steps
 
-| # | Step | Who | By |
-|---|---|---|---|
-| 1 | Repository, code, tests; MSR 2013 label and drift studies; demo v1 | Claude | done 16 Dec |
-| 2 | Kaggle nb08: Bugzilla histories of 71,879 BugsRepo defects; BugsRepo drift | Claude | 16 Dec |
-| 3 | Kaggle nb09: BugsRepo filed-vs-final study; demo model on BugsRepo | Claude | 17 Dec |
-| 4 | Send the 8th-semester report template (or 7TH_SEM.docx); confirm the main story | You | 18 Dec |
-| 5 | Figures and tables for E1 and E2; results chapter notes | Claude | 20 Dec |
-| 6 | Kaggle nb10 (GPU): zero-shot and few-shot LLMs on a fixed BugsRepo test sample, paired with oUc | Claude | 24 Dec |
-| 7 | Kaggle nb11 (GPU): LoRA fine-tune of a small LLM, same sample and statistics | Claude | 27 Dec |
-| 8 | Demo v2: BugsRepo model as default, dataset switch, LLM comparison page, Windows run script | Claude | 29 Dec |
-| 9 | Run the demo on your laptop and report anything that breaks | You | 30 Dec |
-| 10 | Project report draft in the college format (60-page limit, SDG mapping, author-year references) | Claude | 2 Jan |
-| 11 | Journal paper draft (venue chosen by you; no overlap with the EMSE paper) | Claude | 4 Jan |
-| 12 | Review with the guide; front matter (certificates, acknowledgements, signatures) | You | 5 Jan |
-| 13 | Final-review slides; demo recording as a backup | Claude | 6 Jan |
-| 14 | Number check against results files; format check; final PDFs | Claude | 7 Jan |
-| 15 | College plagiarism check; rehearse demo and talk | You | 8 Jan |
-| 16 | Final review and submission | You | 9 Jan |
+### Part A: Project (report, demo and final review on 9 Jan)
+
+1. Repository, code and tests - done
+2. MSR 2013: filed vs final severity study - done
+3. MSR 2013: drift and retraining study - done
+4. BugsRepo: fetch the Bugzilla history of every defect (Kaggle nb08) - running
+5. BugsRepo: drift and retraining study (Kaggle nb08) - running
+6. BugsRepo: filed vs final severity study and demo model (Kaggle nb09)
+7. LLMs zero-shot and few-shot on a fixed BugsRepo test sample (Kaggle nb10, GPU)
+8. LLM fine-tuned with LoRA on the same sample (Kaggle nb11, GPU)
+9. Figures and tables for all results
+10. Demo v1 - done
+11. Demo v2: BugsRepo model, dataset switch, LLM comparison page, Windows start file
+12. You: run the demo on your laptop and report problems
+13. You: send the 8th-semester report template (or 7TH_SEM.docx)
+14. Project report in the college format
+15. You: guide review; certificates, acknowledgements, signatures
+16. Final-review slides and a backup recording of the demo
+17. Number check against results files; format check; final PDF
+18. You: college plagiarism check; rehearse; present on 9 Jan
+
+### Part B: Journal paper
+
+1. You: confirm the main contribution (default: when severity prediction helps, given that triagers keep the reporter's severity; flagging severities that will change; drift)
+2. You: confirm the journal (default: Journal of Systems and Software); collect its author guidelines
+3. Literature check for novelty: severity changes after filing, reassignment, drift in triage models, LLM severity prediction
+4. Keep it separate from the EMSE paper: new research questions, data reuse stated, EMSE work cited
+5. Freeze results from Part A steps 2-8, with the paired tests
+6. Paper figures in the journal's sizes
+7. Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion
+8. Statements: data availability (repository and Zenodo), use of AI, competing interests, author contributions
+9. Check every reference (real paper, correct DOI) and every number (against results files)
+10. Mock review and fixes
+11. You: review with the guide and co-authors
+12. Overlap check against the EMSE paper and the project report
+13. You: title page, funding statement, cover letter
+14. You: submit after the EMSE decision
 
 ## Rules carried over from the EMSE study
 
