@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api, LEVELS } from "./api.js";
 import Prediction from "./Prediction.jsx";
+import Decide from "./Decide.jsx";
 
 export default function Reports({ projects, user }) {
   const [f, setF] = useState({ project_id: "", status: "", level: "", flagged: "", q: "" });
@@ -28,12 +29,13 @@ export default function Reports({ projects, user }) {
         </div>
         {err && <div className="error">{err}</div>}
         <table className="clickable">
-          <thead><tr><th>#</th><th>Project</th><th>Title</th><th>Reporter</th><th>Predicted</th><th>Source</th><th>Filed</th></tr></thead>
+          <thead><tr><th>#</th><th>Project</th><th>Title</th><th>Reporter</th><th>Predicted</th><th>Decided</th><th>Source</th><th>Filed</th></tr></thead>
           <tbody>{data.items.map((r) => (
             <tr key={r.id} onClick={() => open(r.id)} className={sel?.id === r.id ? "sel" : ""}>
               <td>{r.id}{r.external_id ? <div className="muted small">{r.external_id}</div> : null}</td>
               <td>{pname(r.project_id)}</td><td>{r.title}</td><td>{r.reporter_severity || "—"}</td>
               <td>{r.prediction ? <span className={`pill small ${r.prediction.severity}`}>{r.prediction.severity}</span> : "—"}{r.prediction?.second_look ? <span className="flagdot" title="second look">●</span> : null}</td>
+              <td>{r.decision ? <span className={`pill small ${r.decision.severity}`}>{r.decision.severity}</span> : "—"}</td>
               <td>{r.source}</td><td>{new Date(r.filed_at).toLocaleDateString()}</td>
             </tr>
           ))}</tbody>
@@ -50,6 +52,8 @@ export default function Reports({ projects, user }) {
             <h2>#{sel.id} {sel.title}</h2>
             <p className="muted small">{pname(sel.project_id)} · {sel.component || "no component"} · reporter severity {sel.reporter_severity || "not given"} · {sel.source}{sel.external_id ? ` ${sel.external_id}` : ""}</p>
             {sel.description && <pre className="desc">{sel.description}</pre>}
+            {user.role !== "reporter" ? <Decide report={sel} onDone={(r) => { setSel(r); setData({ ...data, items: data.items.map((x) => x.id === r.id ? { ...x, status: r.status, decision: r.decision } : x) }); }} />
+              : sel.decision ? <p>Triaged as <span className={`pill small ${sel.decision.severity}`}>{sel.decision.severity}</span></p> : <p className="muted small">Waiting for triage.</p>}
             <Prediction p={sel.prediction} />
           </>
         )}

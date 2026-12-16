@@ -70,3 +70,7 @@ table.clickable tbody tr:hover, tr.sel { background: #f0f5fa; }
 .row.between { justify-content: space-between; }
 .row.between select { width: auto; }
 td.bad { color: #b23b2e; font-weight: 600; }
+.decide { background: #f6f8fa; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 12px 0 16px; }
+.decide h3 { margin-top: 0; }
+.decide label { margin: 10px 0 0; }
+.decided { background: #e8f5ec; border: 1px solid #b9dfc5; border-radius: 10px; padding: 10px 14px; margin: 12px 0 16px; font-size: 14px; }

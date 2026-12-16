@@ -7,9 +7,11 @@ import Import from "./Import.jsx";
 import Admin from "./Admin.jsx";
 import Drift from "./Drift.jsx";
 import Labels from "./Labels.jsx";
+import Queue from "./Queue.jsx";
 
 const TABS = [
   ["submit", "Submit report", ["reporter", "triager", "admin"]],
+  ["queue", "Triage queue", ["triager", "admin"]],
   ["reports", "Reports", ["reporter", "triager", "admin"]],
   ["import", "Import", ["triager", "admin"]],
   ["drift", "Drift monitor", ["triager", "admin"]],
@@ -40,6 +42,7 @@ export default function App() {
       <nav>{tabs.map(([k, label]) => <button key={k} className={tab === k ? "tab on" : "tab"} onClick={() => setTab(k)}>{label}</button>)}</nav>
       <main>
         {tab === "submit" && <Triage projects={projects} />}
+        {tab === "queue" && <Queue projects={projects} />}
         {tab === "reports" && <Reports projects={projects} user={user} />}
         {tab === "import" && <Import projects={projects} onDone={reloadProjects} />}
         {tab === "drift" && <Drift />}

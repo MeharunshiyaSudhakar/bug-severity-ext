@@ -185,3 +185,25 @@ def test_batch_prediction_matches_single():
     items = [("crash hang dataloss", "", "ui", "minor"), ("typo cosmetic label", "boom", None, None), ("wrong layout", "", "", "S1")]
     batch = m.predict_many(items)
     assert batch == [m.predict(*it) for it in items]
+
+
+def test_triage_queue_and_decisions(client, setup):
+    q = client.get("/api/triage/queue", headers=setup["T"]).json()
+    assert q["total"] >= 3
+    levels = [i["prediction"]["level"] for i in q["items"]]
+    assert levels == sorted(levels, reverse=True)                       # most severe first
+    top = q["items"][0]
+    r = client.post(f"/api/reports/{top['id']}/decision", headers=setup["T"],
+                    json={"level": top["prediction"]["level"], "comment": "confirmed"})
+    d = r.json(); assert r.status_code == 200 and d["status"] == "triaged" and d["decision"]["agreed_with_model"] is True
+    other = q["items"][1]
+    new_level = (other["prediction"]["level"] + 1) % 3
+    d2 = client.post(f"/api/reports/{other['id']}/decision", headers=setup["T"], json={"severity": ["low", "medium", "high"][new_level]}).json()
+    assert d2["decision"]["agreed_with_model"] is False and d2["decision"]["level"] == new_level
+    q2 = client.get("/api/triage/queue", headers=setup["T"]).json()
+    assert q2["total"] == q["total"] - 2 and top["id"] not in [i["id"] for i in q2["items"]]
+    assert client.post(f"/api/reports/{top['id']}/decision", headers=setup["R"], json={"level": 1}).status_code == 403
+    assert client.post(f"/api/reports/{top['id']}/decision", headers=setup["T"], json={}).status_code == 422
+    assert client.post(f"/api/reports/{top['id']}/reopen", headers=setup["T"]).json()["status"] == "new"
+    client.post(f"/api/reports/{top['id']}/decision", headers=setup["T"], json={"level": top["prediction"]["level"]})
+    assert client.get("/api/reports", headers=setup["T"], params={"status": "triaged"}).json()["total"] >= 2
