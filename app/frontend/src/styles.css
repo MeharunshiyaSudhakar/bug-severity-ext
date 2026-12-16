@@ -74,3 +74,8 @@ td.bad { color: #b23b2e; font-weight: 600; }
 .decide h3 { margin-top: 0; }
 .decide label { margin: 10px 0 0; }
 .decided { background: #e8f5ec; border: 1px solid #b9dfc5; border-radius: 10px; padding: 10px 14px; margin: 12px 0 16px; font-size: 14px; }
+.status { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #eef1f4; color: var(--muted); }
+.status.active { background: #e8f5ec; color: #1d5b34; } .status.candidate { background: #eef4f9; color: var(--accent); }
+.status.training { background: #fff4e0; color: #8a5a00; } .status.failed, .status.rejected { background: #fdecea; color: #8a1c12; }
+.good { color: #1d5b34; font-weight: 600; } .bad { color: #b23b2e; font-weight: 600; }
+td .primary, td .secondary { padding: 6px 12px; font-size: 13px; }

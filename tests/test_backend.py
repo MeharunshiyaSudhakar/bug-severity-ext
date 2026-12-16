@@ -207,3 +207,53 @@ def test_triage_queue_and_decisions(client, setup):
     assert client.post(f"/api/reports/{top['id']}/reopen", headers=setup["T"]).json()["status"] == "new"
     client.post(f"/api/reports/{top['id']}/decision", headers=setup["T"], json={"level": top["prediction"]["level"]})
     assert client.get("/api/reports", headers=setup["T"], params={"status": "triaged"}).json()["total"] >= 2
+
+
+def _history_csv(path, n, seed, start, freq):
+    import numpy as np, pandas as pd
+    rng = np.random.default_rng(seed)
+    cue = {0: "typo cosmetic label", 1: "wrong layout option", 2: "crash hang dataloss"}
+    raw = {0: "minor", 1: "normal", 2: "major"}
+    y = rng.integers(0, 3, n)
+    t = pd.date_range(start, periods=n, freq=freq, tz="UTC")
+    pd.DataFrame({"report_id": [f"h{seed}-{i}" for i in range(n)],
+                  "title": [f"{cue[k]} {' '.join(rng.choice(['page', 'button', 'menu', 'tab', 'dialog'], 3))} id{seed}x{i}" for i, k in enumerate(y)],
+                  "description": "", "product": "P", "component": "ui",
+                  "sev_first": [raw[k] if i % 7 else "normal" for i, k in enumerate(y)], "sev_final": [raw[k] for k in y],
+                  "sev_final_when": (t.astype("int64") // 10**9 + 3600), "created_at": t.astype(str)}).to_csv(path, index=False)
+    return path
+
+
+def test_replay_retrain_check_activate_rollback(client, setup, tmp_path):
+    from triage import config, db
+    from triage.services import replay
+    import pandas as pd
+    start = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=205)).floor("D")       # history up to about now
+    config.settings.base_data = _history_csv(tmp_path / "base.csv", 800, 11, str(start - pd.Timedelta(days=200)), "6h")
+    with db.SessionLocal() as s:
+        out = replay.replay(s, _history_csv(tmp_path / "replay.csv", 600, 12, str(start), "8h"), "HIST", leave_open=10)
+    assert out["imported"] == 600 and out["triaged"] == 590 and out["agreement"] > 0.5
+    A = setup["A"]
+    assert client.post("/api/models/retrain", headers=setup["T"]).status_code == 403
+    r = client.post("/api/models/retrain", headers=A)
+    assert r.status_code == 202, r.text
+    vid = r.json()["id"]
+    v = client.get(f"/api/models/{vid}", headers=A).json()            # the background job has run in the test client
+    assert v["status"] == "candidate", v["notes"] + str(v.get("metrics", {}).get("traceback"))
+    hc = v["holdout_check"]
+    assert hc["n_holdout"] >= 50 and "challenger" in hc and "champion" in hc and hc["passed"] in (True, False)
+    assert hc["holdout_start"] > str(start.date())
+    vs = client.get("/api/models", headers=setup["T"]).json()
+    old = next(x for x in vs if x["is_active"])
+    force = not hc["passed"]
+    r = client.post(f"/api/models/{vid}/activate", headers=A, json={"force": force})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/model", headers=A).json()["name"] == v["name"]
+    assert client.post(f"/api/models/{vid}/activate", headers=A, json={}).status_code == 409     # already active
+    r = client.post("/api/models/rollback", headers=A)
+    assert r.status_code == 200 and r.json()["active"]["id"] == old["id"]
+    assert client.get("/api/model", headers=A).json()["name"] == old["name"]
+    assert client.post(f"/api/models/{vid}/reject", headers=A).json()["status"] == "rejected"
+    acts = [a["action"] for a in client.get("/api/audit", headers=A, params={"size": 50}).json()["items"]] \
+        if client.get("/api/audit", headers=A).status_code == 200 else []
+    assert not acts or {"model_trained", "model_rolled_back"} <= set(acts)

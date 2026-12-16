@@ -3,6 +3,7 @@
   python -m triage.cli create-admin --email you@example.com --name "Your Name"     (asks for the password)
   python -m triage.cli create-project --key FX --name Firefox --tracker bugzilla --product Firefox
   python -m triage.cli demo-data                                                   (sample users and project)
+  python -m triage.cli replay [--file demo/msr2013_replay.csv.gz] [--leave-open 40] (real history for the demo)
 Run from app/backend."""
 from __future__ import annotations
 import argparse, getpass, sys
@@ -10,6 +11,7 @@ from sqlalchemy import select
 from .db import SessionLocal, init_db
 from .models import Project, User
 from .security import hash_password
+from .config import BACKEND
 
 
 def main(argv=None):
@@ -21,6 +23,9 @@ def main(argv=None):
     p.add_argument("--tracker", default="manual", choices=["manual", "bugzilla", "github"])
     p.add_argument("--product"); p.add_argument("--repo")
     sub.add_parser("demo-data")
+    r = sub.add_parser("replay"); r.add_argument("--file", default=str(BACKEND / "demo" / "msr2013_replay.csv.gz"))
+    r.add_argument("--project", default="MSR"); r.add_argument("--leave-open", type=int, default=40)
+    r.add_argument("--limit", type=int)
     a = ap.parse_args(argv)
     init_db()
     with SessionLocal() as db:
@@ -48,6 +53,10 @@ def main(argv=None):
                 db.add(Project(key="FIREFOX", name="Mozilla Firefox", tracker="bugzilla", source_config={"product": "Firefox"}))
             db.commit()
             print("demo users (password demo1234): admin@demo.local, triager@demo.local, reporter@demo.local; project FIREFOX")
+        elif a.cmd == "replay":
+            from .services import predictor, replay
+            predictor.register_artifacts(db)
+            print(replay.replay(db, a.file, a.project, leave_open=a.leave_open, limit=a.limit))
 
 
 if __name__ == "__main__":

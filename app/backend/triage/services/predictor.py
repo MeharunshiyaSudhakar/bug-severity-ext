@@ -29,7 +29,8 @@ def register_artifacts(db: Session):
         mv = db.scalar(select(ModelVersion).where(ModelVersion.name == settings.model_name)) or \
             db.scalar(select(ModelVersion).order_by(ModelVersion.id))
         if mv is not None:
-            mv.is_active = True
+            from datetime import datetime, timezone
+            mv.is_active, mv.status, mv.activated_at = True, "active", datetime.now(timezone.utc)
     db.commit()
 
 

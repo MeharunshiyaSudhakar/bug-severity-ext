@@ -44,6 +44,19 @@ class ModelVersion(Base):
     metrics: Mapped[dict] = mapped_column(JSON, default=dict)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # lifecycle: training -> candidate -> active / retired; failed; rejected
+    status: Mapped[str | None] = mapped_column(String(20), nullable=True, default="candidate")
+    holdout_check: Mapped[dict | None] = mapped_column(JSON, nullable=True, default=dict)       # champion-vs-challenger holdout check
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True, default="")
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+
+
+class Setting(Base):
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON)                 # {"v": <value>}
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 
 class Report(Base):

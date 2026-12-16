@@ -18,6 +18,8 @@ class Settings:
         self.frontend_dist = ROOT / "app" / "frontend" / "dist"
         self.bugzilla_url = os.environ.get("TRIAGE_BUGZILLA_URL", "https://bugzilla.mozilla.org")
         self.github_api = os.environ.get("TRIAGE_GITHUB_API", "https://api.github.com")
+        # historic data the shipped model was trained on; retraining adds triaged reports to it
+        self.base_data = Path(os.environ.get("TRIAGE_BASE_DATA", BACKEND / "demo" / "msr2013_base.csv.gz"))
 
     @staticmethod
     def _local_secret() -> str:

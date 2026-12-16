@@ -84,6 +84,21 @@ class TriageModel:
                 reporter_severity: str | None = None, k_similar: int = 5, k_terms: int = 6) -> dict:
         return self.predict_many([(title, description, component, reporter_severity)], k_similar, k_terms)[0]
 
+    def predict_levels(self, texts) -> np.ndarray:
+        """Only the predicted level (0/1/2) for many texts: for evaluation and monitoring."""
+        X = self.vec.transform(list(texts))
+        return O.decode_thresholds(np.c_[tuple(m.decision_function(X) for m in self.models)], self.thresholds)
+
+    def oov_rate(self, texts) -> float:
+        """Share of word tokens the model's vocabulary does not know (a simple sign of vocabulary change)."""
+        an = self.vec.build_analyzer()
+        vocab = self.vec.vocabulary_
+        known = total = 0
+        for t in texts:
+            toks = [w for w in an(t) if " " not in w]          # unigrams only
+            total += len(toks); known += sum(w in vocab for w in toks)
+        return 0.0 if total == 0 else 1 - known / total
+
     def predict_many(self, items, k_similar: int = 5, k_terms: int = 6) -> list[dict]:
         """items: (title, description, component, reporter_severity) tuples. Vectorised over the batch."""
         items = list(items)
