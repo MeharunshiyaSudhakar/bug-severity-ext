@@ -48,7 +48,7 @@ print("DONE")
 ''',
     "11": '''bmo = find("bugsrepo_bmo.csv")
 sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
-sh("pip install -q peft")
+sh("pip install -q peft && pip uninstall -y -q torchao")   # new peft refuses the old torchao on Kaggle; we do not use torchao
 sh(f"python scripts/lora_train.py --data {bmo} --model Qwen/Qwen2.5-0.5B --max-train 30000 --epochs 2 "
    f"--max-len 256 --batch 16 --grad-accum 2 --max-minutes 360 --out {W}/ext_results/lora_bugsrepo")
 sh(f"cd {W} && rm -f ext_results_11.zip && zip -qr ext_results_11.zip ext_results -x '*adapter*'")
