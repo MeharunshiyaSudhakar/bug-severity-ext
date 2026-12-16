@@ -107,6 +107,7 @@ class ReportOut(BaseModel):
     filed_at: datetime
     created_at: datetime
     prediction: PredictionOut | None = None
+    decision: dict | None = None
 
 
 class ReportDetail(ReportOut):

@@ -82,39 +82,57 @@ class TriageModel:
     # ------------------------------------------------------------------ inference
     def predict(self, title: str, description: str = "", component: str | None = None,
                 reporter_severity: str | None = None, k_similar: int = 5, k_terms: int = 6) -> dict:
-        text = (str(title) + " . " + str(description or "")).strip()
-        x = self.vec.transform([text])
-        S = np.c_[tuple(m.decision_function(x) for m in self.models)]
-        lvl = int(O.decode_thresholds(S, self.thresholds)[0])
-        margin = float(self._margin(S)[0])
-        b = int(np.digitize([margin], self.margin_edges)[0])
-        # words that pushed the decision at the boundary that bounds the predicted level (for medium: the closer one)
-        k = 0 if lvl == 0 else 1 if lvl == 2 else int(np.argmin(np.abs(S[0] - self.thresholds)))
-        idx = x.indices
-        contrib = x.data * self.models[k].coef_[0][idx]
-        order = np.argsort(contrib)
-        up = [{"term": self.terms[idx[i]], "weight": round(float(contrib[i]), 4)} for i in order[::-1][:k_terms] if contrib[i] > 0]
-        down = [{"term": self.terms[idx[i]], "weight": round(float(contrib[i]), 4)} for i in order[:k_terms] if contrib[i] < 0]
-        sims = (self.pool_X @ x.T).toarray().ravel()
-        top = np.argsort(sims)[::-1][:k_similar]
-        similar = [{"report_id": str(self.pool.at[i, "report_id"]), "text": str(self.pool.at[i, "text"])[:200],
-                    "severity": NAMES[int(self.pool.at[i, "severity"])], "similarity": round(float(sims[i]), 3)}
-                   for i in top if sims[i] > 0]
-        out = {"severity": NAMES[lvl], "level": lvl, "scores": [round(float(s), 4) for s in S[0]],
-               "boundary": ["low | medium", "medium | high"][k],
-               "confidence": ["low", "medium", "high"][b], "validation_accuracy_at_this_confidence": round(self.reliability[b], 3),
-               "toward_higher": up, "toward_lower": down, "similar": similar, "review": None}
-        rs = (reporter_severity or "").strip().lower()
-        if rs in D.SEVERITY_MAP:
-            f = D.SEVERITY_MAP[rs]
-            rev = {"reporter_level": NAMES[f], "model_agrees": f == lvl}
-            if self.change is not None:
-                comp = pd.DataFrame({"component": [component or ""]})
-                cg = D.apply_component_vocab(comp, self.vocab)["component_g"].to_numpy()
-                z = sp.hstack([x, self.enc.transform(pd.DataFrame({"c": cg, "f": [f]}))]).tocsr()
-                s = float(self.change["model"].decision_function(z)[0])
-                rev.update(change_score=round(s, 4), flag=bool(s >= self.change["threshold"]))
-            out["review"] = rev
+        return self.predict_many([(title, description, component, reporter_severity)], k_similar, k_terms)[0]
+
+    def predict_many(self, items, k_similar: int = 5, k_terms: int = 6) -> list[dict]:
+        """items: (title, description, component, reporter_severity) tuples. Vectorised over the batch."""
+        items = list(items)
+        if not items:
+            return []
+        texts = [(str(t) + " . " + str(d or "")).strip() for t, d, _, _ in items]
+        X = self.vec.transform(texts).tocsr()
+        S = np.c_[tuple(m.decision_function(X) for m in self.models)]
+        lvls = O.decode_thresholds(S, self.thresholds)
+        margins = self._margin(S)
+        bins = np.digitize(margins, self.margin_edges)
+        sims = (X @ self.pool_X.T).tocsr()                     # cosine: both sides are L2-normalised TF-IDF
+        coefs = [m.coef_[0] for m in self.models]
+        # change detector for the rows whose reporter gave a severity
+        rs = [(r or "").strip().lower() for _, _, _, r in items]
+        filed = [D.SEVERITY_MAP.get(r) for r in rs]
+        change_scores = {}
+        rows = [i for i, f in enumerate(filed) if f is not None]
+        if self.change is not None and rows:
+            comp = pd.DataFrame({"component": [items[i][2] or "" for i in rows]})
+            cg = D.apply_component_vocab(comp, self.vocab)["component_g"].to_numpy()
+            Z = sp.hstack([X[rows], self.enc.transform(pd.DataFrame({"c": cg, "f": [filed[i] for i in rows]}))]).tocsr()
+            for i, v in zip(rows, self.change["model"].decision_function(Z)):
+                change_scores[i] = float(v)
+        out = []
+        for i in range(len(items)):
+            lvl = int(lvls[i]); b = int(bins[i])
+            k = 0 if lvl == 0 else 1 if lvl == 2 else int(np.argmin(np.abs(S[i] - self.thresholds)))
+            row = X.getrow(i); idx = row.indices
+            contrib = row.data * coefs[k][idx]
+            order = np.argsort(contrib)
+            up = [{"term": self.terms[idx[j]], "weight": round(float(contrib[j]), 4)} for j in order[::-1][:k_terms] if contrib[j] > 0]
+            down = [{"term": self.terms[idx[j]], "weight": round(float(contrib[j]), 4)} for j in order[:k_terms] if contrib[j] < 0]
+            srow = sims.getrow(i)
+            top = srow.indices[np.argsort(srow.data)[::-1][:k_similar]] if srow.nnz else []
+            sv = dict(zip(srow.indices, srow.data))
+            similar = [{"report_id": str(self.pool.at[j, "report_id"]), "text": str(self.pool.at[j, "text"])[:200],
+                        "severity": NAMES[int(self.pool.at[j, "severity"])], "similarity": round(float(sv[j]), 3)}
+                       for j in top if sv[j] > 0]
+            r = {"severity": NAMES[lvl], "level": lvl, "scores": [round(float(v), 4) for v in S[i]],
+                 "boundary": ["low | medium", "medium | high"][k],
+                 "confidence": ["low", "medium", "high"][b], "validation_accuracy_at_this_confidence": round(self.reliability[b], 3),
+                 "toward_higher": up, "toward_lower": down, "similar": similar, "review": None}
+            if filed[i] is not None:
+                rev = {"reporter_level": NAMES[filed[i]], "model_agrees": filed[i] == lvl}
+                if i in change_scores:
+                    rev.update(change_score=round(change_scores[i], 4), flag=bool(change_scores[i] >= self.change["threshold"]))
+                r["review"] = rev
+            out.append(r)
         return out
 
     def info(self) -> dict:

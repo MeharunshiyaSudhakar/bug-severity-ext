@@ -166,3 +166,22 @@ def test_predict_and_model_endpoints(client, setup):
     assert r["severity"] == "low" and r["model_version"] == "tiny"
     assert client.get("/api/model", headers=setup["R"]).json()["name"] == "tiny"
     assert client.post("/api/predict", json={"title": "typo"}).status_code == 401
+
+
+def test_repredict_adds_a_prediction(client, setup):
+    rid = client.get("/api/reports", headers=setup["T"]).json()["items"][0]["id"]
+    n0 = len(client.get(f"/api/reports/{rid}", headers=setup["T"]).json()["predictions"])
+    r = client.post(f"/api/reports/{rid}/predict", headers=setup["T"])
+    assert r.status_code == 200 and len(r.json()["predictions"]) == n0 + 1
+    assert r.json()["predictions"][-1]["model_version_id"] is not None
+    assert client.post(f"/api/reports/{rid}/predict", headers=setup["R"]).status_code == 403
+
+
+def test_batch_prediction_matches_single():
+    sys.path.insert(0, str(ROOT / "app" / "backend"))
+    from test_app import _frame
+    tr, va = _frame(600, 5), _frame(200, 6)
+    m = TriageModel(Cs=(0.1,), n_similar_pool=100).fit(tr, va)
+    items = [("crash hang dataloss", "", "ui", "minor"), ("typo cosmetic label", "boom", None, None), ("wrong layout", "", "", "S1")]
+    batch = m.predict_many(items)
+    assert batch == [m.predict(*it) for it in items]

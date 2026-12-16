@@ -52,16 +52,31 @@ def predict_text(db: Session, title: str, description: str = "", component: str 
     return load(mv).predict(title, description, component, reporter_severity), mv
 
 
-def predict_and_store(db: Session, report: Report) -> Prediction:
-    r, mv = predict_text(db, report.title, report.description, report.component, report.reporter_severity or None)
+def _row(report: Report, r: dict, mv: ModelVersion | None) -> Prediction:
     review = r.get("review") or {}
-    p = Prediction(report_id=report.id, model_version_id=mv.id if mv else None, level=r["level"],
-                   confidence=r["confidence"], reliability=r["validation_accuracy_at_this_confidence"],
-                   second_look=bool(review.get("flag", False)), scores=r["scores"],
-                   explanation={"boundary": r["boundary"], "toward_higher": r["toward_higher"],
-                                "toward_lower": r["toward_lower"], "similar": r["similar"], "review": r["review"]})
-    db.add(p)
-    return p
+    return Prediction(report_id=report.id, model_version_id=mv.id if mv else None, level=r["level"],
+                      confidence=r["confidence"], reliability=r["validation_accuracy_at_this_confidence"],
+                      second_look=bool(review.get("flag", False)), scores=r["scores"],
+                      explanation={"boundary": r["boundary"], "toward_higher": r["toward_higher"],
+                                   "toward_lower": r["toward_lower"], "similar": r["similar"], "review": r["review"]})
+
+
+def predict_and_store_many(db: Session, reports: list[Report], batch: int = 2000) -> list[Prediction]:
+    """Predict a list of stored reports with the active model (vectorised) and add the Prediction rows."""
+    mv = active_version(db)
+    if mv is None:
+        raise RuntimeError("no model available; train one with app/backend/train.py")
+    model, out = load(mv), []
+    for s in range(0, len(reports), batch):
+        chunk = reports[s:s + batch]
+        res = model.predict_many([(r.title, r.description, r.component, r.reporter_severity or None) for r in chunk])
+        for rep, r in zip(chunk, res):
+            p = _row(rep, r, mv); db.add(p); out.append(p)
+    return out
+
+
+def predict_and_store(db: Session, report: Report) -> Prediction:
+    return predict_and_store_many(db, [report])[0]
 
 
 def prediction_dict(p: Prediction | None) -> dict | None:

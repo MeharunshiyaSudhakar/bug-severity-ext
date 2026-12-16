@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..db import get_db
 from ..models import Prediction, Project, Report, User, audit
 from ..schemas import ReportDetail, ReportIn, ReportOut, ReportPage
-from ..security import current_user
+from ..security import current_user, require
 from ..services import predictor
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
@@ -16,6 +16,10 @@ def report_out(r: Report, detail: bool = False) -> dict:
     d = {c: getattr(r, c) for c in ("id", "project_id", "external_id", "title", "description", "component",
                                     "reporter_severity", "source", "status", "created_by", "filed_at", "created_at")}
     d["prediction"] = predictor.prediction_dict(r.predictions[-1] if r.predictions else None)
+    last = r.decisions[-1] if r.decisions else None
+    d["decision"] = None if last is None else {"level": last.level, "severity": ("low", "medium", "high")[last.level],
+                                               "agreed_with_model": last.agreed_with_model, "triager_id": last.triager_id,
+                                               "comment": last.comment, "created_at": last.created_at}
     if detail:
         d["predictions"] = [predictor.prediction_dict(p) for p in r.predictions]
         d["decisions"] = r.decisions
@@ -38,8 +42,8 @@ def store_reports(db: Session, project: Project, rows: list[dict], user: User, s
                      source=source, created_by=user.id, filed_at=r.get("filed_at") or datetime.now(timezone.utc))
         db.add(rep); added.append(rep)
     db.flush()
-    for rep in added:
-        predictor.predict_and_store(db, rep)
+    if added:
+        predictor.predict_and_store_many(db, added)
     return len(added), skipped, added
 
 
@@ -89,4 +93,18 @@ def get_report(report_id: int, db: Session = Depends(get_db), user: User = Depen
     r = db.get(Report, report_id)
     if r is None or (user.role == "reporter" and r.created_by != user.id):
         raise HTTPException(404, "no such report")
+    return report_out(r, detail=True)
+
+
+@router.post("/{report_id}/predict", response_model=ReportDetail)
+def repredict(report_id: int, db: Session = Depends(get_db), user: User = Depends(require("triager"))):
+    """Predict the report again with the active model (e.g. after a new model was activated)."""
+    r = db.get(Report, report_id)
+    if r is None:
+        raise HTTPException(404, "no such report")
+    try:
+        predictor.predict_and_store(db, r)
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    audit(db, user, "report_repredicted", "report", r.id); db.commit(); db.refresh(r)
     return report_out(r, detail=True)
