@@ -40,7 +40,7 @@ def parse_time(v) -> datetime:
 
 # ---------------------------------------------------------------- CSV
 CSV_ALIASES = {"title": ("title", "summary", "short_desc"), "description": ("description", "body", "text"),
-               "component": ("component",), "reporter_severity": ("reporter_severity", "severity"),
+               "component": ("component",), "reporter_severity": ("reporter_severity", "severity", "bug_severity", "severity_raw"),
                "external_id": ("external_id", "id", "bug_id", "report_id"), "filed_at": ("filed_at", "created_at", "creation_time")}
 
 

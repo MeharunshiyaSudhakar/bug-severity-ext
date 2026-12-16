@@ -314,3 +314,15 @@ def test_admin_settings_audit_projects_password(client, setup):
     assert a["total"] >= 2 and all(x["action"] == "setting_changed" for x in a["items"])
     assert {"login", "project_updated", "password_changed", "decision"} <= set(a["actions"])
     assert client.get("/api/audit", headers=T).status_code == 403
+
+
+def test_research_endpoints_serve_results_files(client, setup):
+    T = setup["T"]
+    for ds in ("msr2013", "bugsrepo"):
+        d = client.get("/api/research/drift", headers=T, params={"dataset": ds}).json()
+        assert set(d["pooled"]) >= {"static", "expanding"} and "expanding vs static" in d["paired"]
+        lab = client.get("/api/research/labels", headers=T, params={"dataset": ds}).json()
+        assert 0.9 < lab["filing_vs_final"]["level_agreement"] < 1 and "text_oUc" in lab["test_metrics"]
+    assert client.get("/api/research/drift", headers=T, params={"dataset": "nope"}).status_code == 404
+    r = client.post("/api/predict", headers=setup["R"], json={"title": "crash hang dataloss on save"}).json()
+    assert r["severity"] == "high" and r["model_version"]
