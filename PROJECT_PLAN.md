@@ -16,28 +16,42 @@ Jira and GitHub trackers: future work (conclusion of the report and paper).
 
 ## Steps
 
-### Part A: Project (report, demo and final review on 9 Jan)
+### Part A: Project (complete triage system; final review on 9 Jan)
 
-1. Repository, code and tests - done
-2. MSR 2013: filed vs final severity study - done
-3. MSR 2013: drift and retraining study - done
-4. BugsRepo: fetch the Bugzilla history of every defect (Kaggle nb08) - running
-5. BugsRepo: drift and retraining study (Kaggle nb08) - running
-6. BugsRepo: filed vs final severity study and demo model (Kaggle nb09)
-7. LLMs zero-shot and few-shot on a fixed BugsRepo test sample (Kaggle nb10, GPU)
-8. LLM fine-tuned with LoRA on the same sample (Kaggle nb11, GPU)
-9. Figures and tables for all results
-10. Demo v1 - done
-11. Demo v2: BugsRepo model, dataset switch, LLM comparison page, Windows start file
-12. You: run the demo on your laptop and report problems
-13. You: send the 8th-semester report template (or 7TH_SEM.docx)
-14. Project report in the college format
-15. You: guide review; certificates, acknowledgements, signatures
-16. Final-review slides and a backup recording of the demo
-17. Number check against results files; format check; final PDF
-18. You: college plagiarism check; rehearse; present on 9 Jan
+Research results
+1. Code base, tests, repository - done
+2. MSR 2013: reporter's severity vs final severity; drift and retraining - done
+3. BugsRepo: Bugzilla histories of 71,879 defects; drift and retraining (Kaggle nb08) - done
+4. BugsRepo: reporter's severity vs final severity; production model (Kaggle nb09)
+5. You: download the outputs of nb08 and nb09 from Kaggle and attach them in the chat
+6. LLM comparison: zero-shot and few-shot (nb10), LoRA fine-tune (nb11), same test reports and tests
 
-### Part B: Journal paper
+System design and build
+7. Requirements, use cases, architecture, database (ER) and API design
+8. Database and back-end core (reports, predictions, triager decisions, model versions, drift snapshots, audit log)
+9. Login and roles: reporter, triager, admin
+10. Report intake: web form, CSV import, Bugzilla import, GitHub Issues import
+11. Prediction service: severity, confidence, explanation, similar reports, second-look flag, model version stored
+12. Triage queue: triager accepts or changes the severity; decisions saved as feedback
+13. Model management: versions with metrics, retraining from stored data, check on the latest quarter before activation, rollback
+14. Drift monitor: accuracy against triager decisions over time, vocabulary change, alert and retrain suggestion
+15. Analytics dashboard: volumes, severity mix, model-triager agreement, time to triage
+16. Admin pages: users, projects, data sources, settings
+
+Quality and delivery
+17. Tests: unit, API, end-to-end UI, model (leakage and reproducibility)
+18. Performance and security checks
+19. Packaging: Docker Compose and a one-click Windows start
+20. You: install and run it on your laptop; report problems
+21. User manual, API documentation, architecture and ER diagrams, screenshots
+22. You: send the 8th-semester report template (or 7TH_SEM.docx)
+23. Project report in the college format
+24. You: guide review; certificates, acknowledgements, signatures
+25. Slides and a recorded demo video
+26. Final checks: every number against the results files; you: college plagiarism check; rehearse
+27. You: final review on 9 Jan
+
+### Part B: Journal paper (on hold until the project is finished)
 
 1. You: confirm the main contribution (default: when severity prediction helps, given that triagers keep the reporter's severity; flagging severities that will change; drift)
 2. You: confirm the journal (default: Journal of Systems and Software); collect its author guidelines
