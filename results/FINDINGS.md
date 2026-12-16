@@ -2,7 +2,7 @@
 
 ## Filed vs final severity: bugsrepo
 
-- Sample: 71,607 reports (paper's leak-free sample); split 50,125 / 7,161 / 14,321.
+- Sample: 71,607 reports after cleaning and de-duplication; split 50,125 / 7,161 / 14,321.
 - Test reports with a severity filed by the reporter: 52.6%.
 - Filed level equals the final level: 97.3% of reports with a filed severity; 1,095 changed (428 up, 667 down); median 14.5 days to the final value; 22% within a day, 60% within 30 days.
 
@@ -34,7 +34,7 @@ Change detector (will triagers change the filed severity?): base rate 1.9%, aver
 
 ## Filed vs final severity: msr2013
 
-- Sample: 210,116 reports (paper's leak-free sample); split 147,081 / 21,012 / 42,023.
+- Sample: 210,116 reports after cleaning and de-duplication; split 147,081 / 21,012 / 42,023.
 - Test reports with a severity filed by the reporter: 99.9%.
 - Filed level equals the final level: 95.2% of reports with a filed severity; 10,137 changed (6,566 up, 3,571 down); median 0.5 days to the final value; 58% within a day, 80% within 30 days.
 
@@ -99,3 +99,40 @@ Change detector (will triagers change the filed severity?): base rate 4.5%, aver
 | sliding vs static | +0.017 [+0.014, +0.019] | 16 / 4 | 0.0006 |
 | recal vs static | +0.011 [+0.009, +0.012] | 12 / 7 | 0.1842 |
 | sliding vs expanding | -0.004 [-0.006, -0.002] | 5 / 15 | 0.0073 |
+
+## Small LLMs (zero- and few-shot) vs oUc: bugsrepo
+
+- Same stratified test sample of 2,000 reports (mix low/medium/high [992, 877, 131]), 4 retrieved examples for few-shot; 'cal' = class bias tuned on 1,000 validation reports.
+
+| Model | Macro-F1 | QWK | MAE | Macro-F1 vs oUc [95% CI] | p (Holm) |
+|---|---|---|---|---|---|
+| oUc | 0.619 | 0.681 | 0.230 | — | — |
+| nUr | 0.581 | 0.680 | 0.201 | -0.038 [-0.063, -0.013] | 0.009 |
+| Qwen2.5-1.5B-Instruct-zero-raw | 0.316 | 0.169 | 0.554 | -0.304 [-0.336, -0.271] | 0.009 |
+| Qwen2.5-1.5B-Instruct-zero-cal | 0.401 | 0.207 | 0.509 | -0.218 [-0.250, -0.185] | 0.009 |
+| Qwen2.5-1.5B-Instruct-few-raw | 0.413 | 0.192 | 0.598 | -0.207 [-0.239, -0.178] | 0.009 |
+| Qwen2.5-1.5B-Instruct-few-cal | 0.448 | 0.229 | 0.512 | -0.171 [-0.204, -0.137] | 0.009 |
+| Qwen2.5-3B-Instruct-zero-raw | 0.306 | 0.165 | 0.564 | -0.313 [-0.341, -0.283] | 0.009 |
+| Qwen2.5-3B-Instruct-zero-cal | 0.387 | 0.201 | 0.526 | -0.232 [-0.263, -0.199] | 0.009 |
+| Qwen2.5-3B-Instruct-few-raw | 0.448 | 0.146 | 0.542 | -0.172 [-0.201, -0.141] | 0.009 |
+| Qwen2.5-3B-Instruct-few-cal | 0.461 | 0.195 | 0.496 | -0.158 [-0.187, -0.126] | 0.009 |
+
+Run time on 2 x T4 (seconds): Qwen2.5-1.5B-Instruct-zero 376, Qwen2.5-1.5B-Instruct-few 728, Qwen2.5-3B-Instruct-zero 714, Qwen2.5-3B-Instruct-few 1,361.
+
+## LoRA fine-tuned Qwen/Qwen2.5-0.5B vs oUc: bugsrepo
+
+- LoRA r = 16, 2,165,376 trainable parameters, up to 30,000 training reports, best epoch 1 of 2 (validation Macro-F1 0.644); training 3,004 s on 2 x T4.
+
+Full test set (14,321 reports):
+
+| Model | Macro-F1 | QWK | MAE | Recall low / medium / high |
+|---|---|---|---|---|
+| lora-raw | 0.632 | 0.643 | 0.267 | 0.789 / 0.769 / 0.394 |
+| lora-cal | 0.632 | 0.663 | 0.234 | 0.784 / 0.854 / 0.251 |
+| oUc | 0.627 | 0.661 | 0.244 | 0.786 / 0.825 / 0.278 |
+| nUr | 0.591 | 0.667 | 0.211 | 0.811 / 0.894 / 0.073 |
+
+Paired bootstrap against oUc on the full test set:
+
+- lora-raw vs oUc: macro_f1 +0.005 [-0.003, +0.012], p = 0.182; qwk -0.018 [-0.025, -0.011], p = 0.001; mae +0.023 [+0.019, +0.028], p = 0.001
+- lora-cal vs oUc: macro_f1 +0.004 [-0.004, +0.013], p = 0.286; qwk +0.002 [-0.004, +0.009], p = 0.626; mae -0.010 [-0.015, -0.006], p = 0.001
