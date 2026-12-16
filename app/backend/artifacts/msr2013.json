@@ -1,7 +1,7 @@
 {
  "name": "msr2013",
  "data": "msr2013_timelines.csv.gz",
- "trained_seconds": 24.3,
+ "trained_seconds": 25.6,
  "n_train_val_test": [
   147081,
   21012,
@@ -33,9 +33,10 @@
  "vocabulary": 80996,
  "similar_pool": 30000,
  "change_detector": {
-  "threshold": -0.7949458744667978,
-  "val_ap": 0.1116348319001993,
-  "val_precision": 0.16636085626911315,
-  "val_base_rate": 0.043689320388349516
+  "threshold": -0.7890408297346435,
+  "val_ap": 0.11116394767079464,
+  "trained_on": 146803,
+  "val_precision": 0.17024128686327078,
+  "val_base_rate": 0.04337257518707402
  }
 }

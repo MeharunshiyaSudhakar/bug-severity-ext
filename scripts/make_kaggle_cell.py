@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[1]
 FILES = ["ordtriage/__init__.py", "ordtriage/data.py", "ordtriage/linear.py", "ordtriage/ordinal.py",
          "ordtriage/metrics.py", "ext/__init__.py", "ext/history.py", "ext/labels.py", "ext/drift.py",
          "scripts/fetch_history.py", "scripts/build_labels.py", "scripts/run_drift.py",
-         "tests/test_ext.py", "pytest.ini"]
+         "tests/test_ext.py", "pytest.ini", "scripts/bugsrepo_timelines.py", "scripts/label_study.py",
+         "app/backend/train.py", "app/backend/triage_model.py"]
 
 TEMPLATE = r'''# Bug Severity 08 - Bugzilla history, filing-time labels and drift (one cell; Internet ON, CPU is enough)
 import base64, io, glob, os, subprocess, sys, tarfile, urllib.request, json
@@ -47,6 +48,35 @@ print("DONE - download /kaggle/working/ext_results.zip and history/changes.csv")
 '''
 
 
+TEMPLATE09 = r'''# Bug Severity 09 - filed vs final severity and the demo model on BugsRepo (one cell; CPU)
+# Inputs: output of notebook 08 (history/changes.csv, history/done.csv), output of notebook 06 (data/bugsrepo_bmo.csv),
+# and the bugsrepo dataset (Bug_meta_data_230k_all.csv).
+import base64, io, glob, os, subprocess, tarfile
+W = "/kaggle/working"; CODE = f"{W}/sev_ext"
+os.makedirs(CODE, exist_ok=True)
+_t = tarfile.open(fileobj=io.BytesIO(base64.b64decode(BUNDLE)), mode="r:gz")
+try: _t.extractall(CODE, filter="data")
+except TypeError: _t.extractall(CODE)
+def sh(cmd):
+    print("$", cmd, flush=True)
+    r = subprocess.run(cmd, shell=True, cwd=CODE)
+    if r.returncode: raise SystemExit(f"failed: {cmd}")
+def find(name):
+    f = sorted(glob.glob(f"/kaggle/input/**/{name}", recursive=True))
+    if not f: raise SystemExit(f"input file {name} not found - attach the notebook outputs listed above")
+    print(name, "->", f[0], flush=True); return f[0]
+meta, changes, bmo = find("Bug_meta_data_230k_all.csv"), find("changes.csv"), find("bugsrepo_bmo.csv")
+hist = os.path.dirname(changes)
+sh("python -m pytest -q tests/test_ext.py")
+sh(f"python scripts/build_labels.py --meta {meta} --history {hist} --out {W}/ext_results/labels_bugsrepo")
+sh(f"python scripts/bugsrepo_timelines.py --bmo {bmo} --timelines {W}/ext_results/labels_bugsrepo/timelines.csv --out {W}/bugsrepo_timelines.csv.gz")
+sh(f"python scripts/label_study.py --data {W}/bugsrepo_timelines.csv.gz --out {W}/ext_results/label_study_bugsrepo")
+sh(f"python app/backend/train.py --data {W}/bugsrepo_timelines.csv.gz --name bugsrepo --out {W}/ext_results/artifacts")
+sh(f"cd {W} && rm -f ext_results_09.zip && zip -qr ext_results_09.zip ext_results -x '*timelines.csv'")
+print("DONE")
+'''
+
+
 def main():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as t:
@@ -56,7 +86,9 @@ def main():
     out = ROOT / "kaggle" / "nb08_cell.py"
     out.parent.mkdir(exist_ok=True)
     lines = [b64[i:i + 76] for i in range(0, len(b64), 76)]          # short lines: editors choke on one 25 kB line
-    out.write_text("BUNDLE = (\n" + "".join(f'    "{l}"\n' for l in lines) + ")\n" + TEMPLATE)
+    bundle = "BUNDLE = (\n" + "".join(f'    "{l}"\n' for l in lines) + ")\n"
+    out.write_text(bundle + TEMPLATE)
+    (ROOT / "kaggle" / "nb09_cell.py").write_text(bundle + TEMPLATE09)
     print(out, out.stat().st_size, "bytes")
     import json
     src = out.read_text()
@@ -72,7 +104,11 @@ def main():
                      "source": src.splitlines(keepends=True)}]}
     nbp = ROOT / "kaggle" / "bug_severity_08.ipynb"
     nbp.write_text(json.dumps(nb, indent=1))
-    print(nbp)
+    nb["cells"][0]["source"] = ["# Bug Severity 09 - filed vs final severity and the demo model on BugsRepo\n",
+                                "CPU. Inputs: outputs of notebooks 08 and 06, and the bugsrepo dataset."]
+    nb["cells"][1]["source"] = (ROOT / "kaggle" / "nb09_cell.py").read_text().splitlines(keepends=True)
+    (ROOT / "kaggle" / "bug_severity_09.ipynb").write_text(json.dumps(nb, indent=1))
+    print(nbp, "and bug_severity_09.ipynb")
 
 
 if __name__ == "__main__":

@@ -3,15 +3,17 @@
   python scripts/label_study.py --data data/msr2013_timelines.csv.gz --out results/labels_msr2013
 
 Input: one row per report with report_id, title, description, component, product, created_at, sev_first (value at
-filing) and sev_final (final value). The sample and the temporal 70/10/20 split are exactly the paper's (the final value
-is the label; deduplication before the split). Compared on the same test rows:
-  reporter            predict the final level = the filed level
+filing; '--' or any non-severity value = the reporter set none), sev_final (final value), opened and sev_final_when
+(epoch seconds). The sample and the temporal 70/10/20 split are exactly the paper's (the final value is the label;
+deduplication before the split). Compared on the same test rows:
+  reporter            the filed level (medium where the reporter set none)
+  reporter_else_text  the filed level, or the text model's prediction where the reporter set none
   text_oUc, text_nUr  the paper's TF-IDF linear models (C tuned on validation), trained on final labels
-  text+reporter       ordinal LinearSVC on TF-IDF plus a one-hot of the filed level
-  text_oUc_filing     oUc trained on the filed labels instead of the final labels
-and a change detector: does the filed level differ from the final one? (LinearSVC on TF-IDF + filed level + component,
-C and class weight chosen by validation average precision, F1 threshold chosen on validation).
-Writes summary.json; every number in the report comes from it."""
+  text+reporter       ordinal LinearSVC on TF-IDF plus a one-hot of the filed level (with an 'unset' category)
+  text_oUc_filing     oUc trained on the filed labels (rows with a filed severity) instead of the final labels
+Metrics on all test rows and on the rows with a filed severity. Change detector (rows with a filed severity only): does
+the filed level differ from the final one? (LinearSVC on TF-IDF + filed level + component, C and class weight chosen by
+validation average precision, F1 threshold chosen on validation). Writes summary.json."""
 from __future__ import annotations
 import argparse, json, sys
 from pathlib import Path
@@ -47,7 +49,7 @@ def main():
     ap.add_argument("--n-boot", type=int, default=1000)
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    raw = pd.read_csv(a.data, dtype={"title": str, "description": str})
+    raw = pd.read_csv(a.data, dtype={"report_id": str, "title": str, "description": str}, low_memory=False)
     df, rep = D.prepare(raw.rename(columns={"sev_final": "severity"})[
         ["report_id", "title", "description", "severity", "component", "product", "created_at"]])
     first = raw.set_index("report_id")[["sev_first", "sev_final_when", "opened"]]
@@ -75,29 +77,40 @@ def main():
     vec = L.word_tfidf()
     Xtr, Xva, Xte = vec.fit_transform(tr["text"]), vec.transform(va["text"]), vec.transform(te["text"])
     ytr, yva, yte = (x["severity"].to_numpy() for x in (tr, va, te))
-    f_of = lambda x: x["first_level"].fillna(1).astype(int).to_numpy()    # 'enhancement' at filing -> medium
+    f_of = lambda x: x["first_level"].fillna(3).astype(int).to_numpy()    # 3 = the reporter set no severity
     ftr, fva, fte = f_of(tr), f_of(va), f_of(te)
-    oh = lambda f: sp.csr_matrix(np.eye(3, dtype=np.float32)[f])
+    oh = lambda f: sp.csr_matrix(np.eye(4, dtype=np.float32)[f])
+    has = fte < 3
     tuned, info = L.fit_predict_tuned(Xtr, ytr, Xva, yva, Xte)
-    preds = {"reporter": fte, "text_oUc": tuned["ordinal-unbal-cal"], "text_nUr": tuned["nominal-unbal-raw"]}
+    preds = {"reporter": np.where(has, fte, 1), "text_oUc": tuned["ordinal-unbal-cal"], "text_nUr": tuned["nominal-unbal-raw"]}
+    preds["reporter_else_text"] = np.where(has, fte, preds["text_oUc"])
     _, C1, preds["text+reporter"] = ord_fit(sp.hstack([Xtr, oh(ftr)]).tocsr(), ytr, sp.hstack([Xva, oh(fva)]).tocsr(), yva,
                                             sp.hstack([Xte, oh(fte)]).tocsr())
-    _, C2, preds["text_oUc_filing"] = ord_fit(Xtr, ftr, Xva, yva, Xte)
-    res = {}
-    for n, p in preds.items():
-        m = M.fast_metrics(yte, p)
-        res[n] = {**{k: m[k] for k in ("macro_f1", "qwk", "mae", "accuracy")},
-                  "recall_low_med_high": [float(((p == k) & (yte == k)).sum() / max((yte == k).sum(), 1)) for k in range(3)]}
+    ktr = ftr < 3
+    _, C2, preds["text_oUc_filing"] = ord_fit(Xtr[ktr], ftr[ktr], Xva, yva, Xte)
+    def metrics(y, p):
+        m = M.fast_metrics(y, p)
+        return {**{k: m[k] for k in ("macro_f1", "qwk", "mae", "accuracy")},
+                "recall_low_med_high": [float(((p == k) & (y == k)).sum() / max((y == k).sum(), 1)) for k in range(3)]}
+    res = {n: metrics(yte, p) for n, p in preds.items()}
+    res_filed = {n: metrics(yte[has], p[has]) for n, p in preds.items()} if has.any() else {}
+    coverage = {"test_with_filed_severity": float(has.mean()), "train_with_filed_severity": float(ktr.mean())}
     paired = {f"{x} vs {y}": M.fast_paired_diff(yte, preds[x], preds[y], a.n_boot) for x, y in
-              [("reporter", "text_oUc"), ("text+reporter", "reporter"), ("text_oUc", "text_oUc_filing")]}
+              [("reporter", "text_oUc"), ("reporter_else_text", "text_oUc"), ("text+reporter", "reporter"),
+               ("text_oUc", "text_oUc_filing")]}
 
     # ---- change detection
-    chg = lambda x: (x["first_level"].notna() & (x["first_level"] != x["severity"])).to_numpy().astype(int)
+    # change detection on the rows where the reporter filed a severity
+    chg = lambda x: (x["first_level"] != x["severity"]).to_numpy().astype(int)
+    tr, va, te = tr[ftr < 3], va[fva < 3], te[has]
+    Xtr, Xva, Xte = Xtr[ftr < 3], Xva[fva < 3], Xte[has]
+    ftr, fva, fte_all, fte = ftr[ftr < 3], fva[fva < 3], fte, fte[has]
+    yte_f = yte[has]
     ctr, cva, cte = chg(tr), chg(va), chg(te)
-    rules = {n: {"flagged": float((preds[n] != fte).mean()),
-                 "precision": float(precision_score(cte, (preds[n] != fte).astype(int), zero_division=0)),
-                 "recall": float(recall_score(cte, (preds[n] != fte).astype(int))),
-                 "predicts_final_on_changed": float(np.mean(preds[n][cte == 1] == yte[cte == 1]))}
+    rules = {n: {"flagged": float((preds[n][has] != fte).mean()),
+                 "precision": float(precision_score(cte, (preds[n][has] != fte).astype(int), zero_division=0)),
+                 "recall": float(recall_score(cte, (preds[n][has] != fte).astype(int))),
+                 "predicts_final_on_changed": float(np.mean(preds[n][has][cte == 1] == yte_f[cte == 1]))}
              for n in ("text_oUc", "text_nUr", "text+reporter")}
     vocab = D.fit_component_vocab(tr)
     cg = lambda x: D.apply_component_vocab(x, vocab)["component_g"].to_numpy()
@@ -126,16 +139,17 @@ def main():
            "review_top": {f"{int(k * 100)}%": {"precision": float(cte[st >= np.quantile(st, 1 - k)].mean()),
                                                "recall": float(cte[st >= np.quantile(st, 1 - k)].sum() / cte.sum())}
                           for k in (0.01, 0.05, 0.10)}}
-    summary = {"data": a.data, "data_report": rep, "leakage": leak, "n": [len(tr), len(va), len(te)],
+    summary = {"data": a.data, "data_report": rep, "leakage": leak, "n": [int(len(ytr)), int(len(yva)), int(len(yte))],
+               "coverage": coverage, "test_metrics_filed_rows": res_filed,
                "chosen_C": {"text+reporter": C1, "text_oUc_filing": C2, **{k: v["C"] for k, v in info.items()}},
                "filing_vs_final": desc, "test_metrics": res, "paired_bootstrap": paired,
                "change_flag_rules": rules, "change_detector": det}
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
-    np.savez_compressed(out / "test_predictions.npz", y=yte, filed=fte, changed=cte, change_score=st,
+    np.savez_compressed(out / "test_predictions.npz", y=yte, filed=fte_all, change_rows=has, changed=cte, change_score=st,
                         **{k.replace("+", "_plus_"): v for k, v in preds.items()})
     for n, r in res.items():
         print(f"{n:18s} macroF1={r['macro_f1']:.4f} QWK={r['qwk']:.4f} MAE={r['mae']:.4f}")
-    print("level agreement", round(desc["level_agreement"], 4), " change detector test AP", round(det["test_AP"], 3))
+    print("coverage", coverage, " level agreement", round(desc["level_agreement"], 4), " change detector test AP", round(det["test_AP"], 3))
 
 
 if __name__ == "__main__":

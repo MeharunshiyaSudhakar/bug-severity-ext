@@ -21,7 +21,7 @@ def main():
     ap.add_argument("--data", required=True); ap.add_argument("--name", required=True)
     ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "artifacts"))
     a = ap.parse_args()
-    raw = pd.read_csv(a.data, dtype={"title": str, "description": str}, low_memory=False)
+    raw = pd.read_csv(a.data, dtype={"report_id": str, "title": str, "description": str}, low_memory=False)
     has_filed = "sev_first" in raw.columns
     src = raw.rename(columns={"sev_final": "severity"}) if has_filed else raw
     cols = [c for c in ["report_id", "id", "title", "description", "severity", "component", "product", "created_at", "creation_time"] if c in src.columns]
@@ -31,7 +31,7 @@ def main():
     filed = None
     if has_filed:
         fmap = raw.set_index("report_id")["sev_first"].map(SEVERITY_MAP)
-        filed = lambda x: fmap.reindex(x["report_id"]).fillna(1).astype(int).to_numpy()
+        filed = lambda x: fmap.reindex(x["report_id"]).fillna(3).astype(int).to_numpy()   # 3 = reporter set none
     t0 = time.time()
     m = TriageModel().fit(tr, va, filed(tr) if filed else None, filed(va) if filed else None)
     S = np.c_[tuple(mm.decision_function(m.vec.transform(te["text"])) for mm in m.models)]

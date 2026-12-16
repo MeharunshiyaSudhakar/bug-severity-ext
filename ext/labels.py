@@ -57,6 +57,7 @@ def timelines(bugs: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
             "final_level": final_level,
             "history_last_level": hist_last,
             "n_severity_changes": len(seq) - 1,
+            "hours_to_last_change": ((seq[-1][0] - created).total_seconds() / 3600.0) if len(seq) > 1 else 0.0,
             "n_level_changes": n_level,
             "first_vs_final": (np.sign(final_level - first_level)
                                if not (np.isnan(first_level) or np.isnan(final_level)) else np.nan),

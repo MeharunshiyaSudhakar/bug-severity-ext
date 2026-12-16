@@ -50,6 +50,11 @@ class TriageModel:
         # change detector (only when reporter severities are known)
         self.change = None
         if filed_tr is not None:
+            # only reports whose reporter filed a severity (3 = none filed) can have it changed
+            ktr, kva = np.asarray(filed_tr) < 3, np.asarray(filed_va) < 3
+            tr, va, Xtr, Xva = tr[ktr], va[kva], Xtr[ktr], Xva[kva]
+            ytr, yva = ytr[ktr], yva[kva]
+            filed_tr, filed_va = np.asarray(filed_tr)[ktr], np.asarray(filed_va)[kva]
             self.vocab = D.fit_component_vocab(tr)
             cg = lambda x: D.apply_component_vocab(x, self.vocab)["component_g"].to_numpy()
             self.enc = OneHotEncoder(handle_unknown="ignore").fit(pd.DataFrame({"c": cg(tr), "f": filed_tr}))
@@ -66,7 +71,7 @@ class TriageModel:
             qs = np.quantile(sv, np.linspace(0.5, 0.999, 300))
             thr = float(qs[int(np.argmax([f1_score(cva, (sv >= q).astype(int)) for q in qs]))])
             flagged = sv >= thr
-            self.change = {"model": bc[1], "threshold": thr, "val_ap": float(bc[0]),
+            self.change = {"model": bc[1], "threshold": thr, "val_ap": float(bc[0]), "trained_on": int(len(ctr)),
                            "val_precision": float(cva[flagged].mean()) if flagged.any() else 0.0,
                            "val_base_rate": float(cva.mean())}
         return self
