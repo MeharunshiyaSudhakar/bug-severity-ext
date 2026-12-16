@@ -9,8 +9,11 @@ ROOT = BACKEND.parents[1]                                # repository root
 
 class Settings:
     def __init__(self):
-        self.database_url = os.environ.get("DATABASE_URL", f"sqlite:///{BACKEND / 'triage.db'}")
-        self.secret_key = os.environ.get("TRIAGE_SECRET") or self._local_secret()
+        # where the SQLite database and the signing key live (a mounted volume in Docker)
+        self.data_dir = Path(os.environ.get("TRIAGE_DATA_DIR", BACKEND))
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.database_url = os.environ.get("DATABASE_URL", f"sqlite:///{self.data_dir / 'triage.db'}")
+        self.secret_key = os.environ.get("TRIAGE_SECRET") or self._local_secret(self.data_dir)
         self.token_hours = float(os.environ.get("TRIAGE_TOKEN_HOURS", "8"))
         self.artifacts = Path(os.environ.get("TRIAGE_ARTIFACTS", BACKEND / "artifacts"))
         self.model_name = os.environ.get("TRIAGE_MODEL", "msr2013")
@@ -22,9 +25,9 @@ class Settings:
         self.base_data = Path(os.environ.get("TRIAGE_BASE_DATA", BACKEND / "demo" / "msr2013_base.csv.gz"))
 
     @staticmethod
-    def _local_secret() -> str:
+    def _local_secret(folder: Path) -> str:
         """A random signing key kept next to the database, so tokens survive restarts on one machine."""
-        p = BACKEND / ".secret_key"
+        p = folder / ".secret_key"
         if not p.exists():
             p.write_text(secrets.token_hex(32))
         return p.read_text().strip()

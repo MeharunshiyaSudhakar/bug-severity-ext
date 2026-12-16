@@ -1,0 +1,13 @@
+.git
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+app/frontend/dist
+app/backend/triage.db
+app/backend/.secret_key
+app/backend/artifacts/retrain-*
+data
+kaggle
+tests
+docs
+*.npz

@@ -1,12 +1,13 @@
 """Command-line set-up.
 
+  python -m triage.cli init                                                        (tables + model registry)
   python -m triage.cli create-admin --email you@example.com --name "Your Name"     (asks for the password)
   python -m triage.cli create-project --key FX --name Firefox --tracker bugzilla --product Firefox
   python -m triage.cli demo-data                                                   (sample users and project)
   python -m triage.cli replay [--file demo/msr2013_replay.csv.gz] [--leave-open 40] (real history for the demo)
 Run from app/backend."""
 from __future__ import annotations
-import argparse, getpass, sys
+import argparse, getpass, os, sys
 from sqlalchemy import select
 from .db import SessionLocal, init_db
 from .models import Project, User
@@ -19,9 +20,11 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("create-admin"); a.add_argument("--email", required=True); a.add_argument("--name", required=True)
     a.add_argument("--password", help="omit to be asked (safer)")
+    a.add_argument("--password-env", help="read the password from this environment variable (used by Docker)")
     p = sub.add_parser("create-project"); p.add_argument("--key", required=True); p.add_argument("--name", required=True)
     p.add_argument("--tracker", default="manual", choices=["manual", "bugzilla", "github"])
     p.add_argument("--product"); p.add_argument("--repo")
+    sub.add_parser("init", help="create the tables and register the model files")
     sub.add_parser("demo-data")
     r = sub.add_parser("replay"); r.add_argument("--file", default=str(BACKEND / "demo" / "msr2013_replay.csv.gz"))
     r.add_argument("--project", default="MSR"); r.add_argument("--leave-open", type=int, default=40)
@@ -29,8 +32,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     init_db()
     with SessionLocal() as db:
-        if a.cmd == "create-admin":
-            pw = a.password or getpass.getpass("Password (8+ characters, letters and digits): ")
+        if a.cmd == "init":
+            from .services import predictor
+            predictor.register_artifacts(db)
+            mv = predictor.active_version(db)
+            print("database ready;", f"active model {mv.name}" if mv else "no model file found")
+        elif a.cmd == "create-admin":
+            pw = a.password or (os.environ.get(a.password_env, "") if a.password_env else "") or \
+                getpass.getpass("Password (8+ characters, letters and digits): ")
             if len(pw) < 8 or pw.isalpha() or pw.isdigit():
                 sys.exit("password must have at least 8 characters, with letters and digits")
             u = db.scalar(select(User).where(User.email == a.email.lower()))

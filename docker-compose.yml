@@ -1,0 +1,54 @@
+# Severity Triage System
+#
+#   docker compose up --build                       SQLite in a volume, demo users and history  -> http://localhost:8000
+#   docker compose --profile postgres up --build    the same app on PostgreSQL                  -> http://localhost:8001
+#
+# Copy .env.example to .env to set your own admin account, signing key and database password.
+services:
+  app:
+    build: .
+    image: severity-triage:latest
+    ports: ["${TRIAGE_PORT:-8000}:8000"]
+    environment:
+      TRIAGE_DEMO: "${TRIAGE_DEMO:-1}"
+      TRIAGE_SECRET: "${TRIAGE_SECRET:-}"
+      TRIAGE_ADMIN_EMAIL: "${TRIAGE_ADMIN_EMAIL:-}"
+      TRIAGE_ADMIN_PASSWORD: "${TRIAGE_ADMIN_PASSWORD:-}"
+    volumes: ["triage-data:/data"]
+    restart: unless-stopped
+
+  db:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: triage
+      POSTGRES_USER: triage
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-change-me-please}"
+    volumes: ["pg-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U triage -d triage"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app-pg:
+    profiles: ["postgres"]
+    image: severity-triage:latest
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["${TRIAGE_PG_PORT:-8001}:8000"]
+    environment:
+      DATABASE_URL: "postgresql+psycopg://triage:${POSTGRES_PASSWORD:-change-me-please}@db:5432/triage"
+      TRIAGE_DEMO: "${TRIAGE_DEMO:-1}"
+      TRIAGE_SECRET: "${TRIAGE_SECRET:-}"
+      TRIAGE_ADMIN_EMAIL: "${TRIAGE_ADMIN_EMAIL:-}"
+      TRIAGE_ADMIN_PASSWORD: "${TRIAGE_ADMIN_PASSWORD:-}"
+    volumes: ["triage-pg-artifacts:/data"]
+    restart: unless-stopped
+
+volumes:
+  triage-data:
+  pg-data:
+  triage-pg-artifacts:

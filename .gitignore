@@ -7,3 +7,4 @@ node_modules/
 app/backend/triage.db
 app/backend/.secret_key
 app/backend/artifacts/retrain-*
+.env

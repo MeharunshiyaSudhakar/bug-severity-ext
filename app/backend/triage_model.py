@@ -45,7 +45,10 @@ class TriageModel:
         self.terms = np.array(self.vec.get_feature_names_out())
         # similar past reports: the most recent training reports
         pool = tr.sort_values("time").tail(self.n_pool)
-        self.pool = pool[["report_id", "text", "severity", "component"]].reset_index(drop=True)
+        # plain object columns, so the saved model loads without pyarrow (pandas 3 may back strings with it)
+        self.pool = pool[["report_id", "text", "severity", "component"]].reset_index(drop=True).astype(
+            {"report_id": object, "text": object, "component": object})
+        self.pool.columns = pd.Index(list(self.pool.columns), dtype=object)
         self.pool_X = self.vec.transform(self.pool["text"])
         # change detector (only when reporter severities are known)
         self.change = None
