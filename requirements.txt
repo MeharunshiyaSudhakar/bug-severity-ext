@@ -1,0 +1,12 @@
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+pyarrow>=15
+matplotlib>=3.8
+pytest>=8
+# Module 2 (GPU / Kaggle / Colab)
+torch>=2.2
+transformers>=4.40
+# Module 4 (later)
+shap>=0.45
