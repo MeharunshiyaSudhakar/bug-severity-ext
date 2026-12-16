@@ -22,25 +22,25 @@ Research results
 1. Code base, tests, repository - done
 2. MSR 2013: reporter's severity vs final severity; drift and retraining - done
 3. BugsRepo: Bugzilla histories of 71,879 defects; drift and retraining (Kaggle nb08) - done
-4. BugsRepo: reporter's severity vs final severity; production model (Kaggle nb09)
-5. You: download the outputs of nb08 and nb09 from Kaggle and attach them in the chat
-6. LLM comparison: zero-shot and few-shot (nb10), LoRA fine-tune (nb11), same test reports and tests
+4. BugsRepo: reporter's severity vs final severity; production model (Kaggle nb09) - done
+5. You: download the outputs of nb08-nb11 from Kaggle and attach them in the chat
+6. LLM comparison: zero-shot and few-shot (nb10), LoRA fine-tune (nb11), same test reports and tests - done
 
 System design and build
-7. Requirements, use cases, architecture, database (ER) and API design
-8. Database and back-end core (reports, predictions, triager decisions, model versions, drift snapshots, audit log)
-9. Login and roles: reporter, triager, admin
-10. Report intake: web form, CSV import, Bugzilla import, GitHub Issues import
-11. Prediction service: severity, confidence, explanation, similar reports, second-look flag, model version stored
-12. Triage queue: triager accepts or changes the severity; decisions saved as feedback
-13. Model management: versions with metrics, retraining from stored data, check on the latest quarter before activation, rollback
-14. Drift monitor: accuracy against triager decisions over time, vocabulary change, alert and retrain suggestion
-15. Analytics dashboard: volumes, severity mix, model-triager agreement, time to triage
-16. Admin pages: users, projects, data sources, settings
+7. Requirements, use cases, architecture, database (ER) and API design - done
+8. Database and back-end core (reports, predictions, triager decisions, model versions, drift snapshots, audit log) - done
+9. Login and roles: reporter, triager, admin - done
+10. Report intake: web form, CSV import, Bugzilla import, GitHub Issues import - done
+11. Prediction service: severity, confidence, explanation, similar reports, second-look flag, model version stored - done
+12. Triage queue: triager accepts or changes the severity; decisions saved as feedback - done
+13. Model management: versions with metrics, retraining from stored data, check on the latest quarter before activation, rollback - done
+14. Drift monitor: accuracy against triager decisions over time, vocabulary change, alert and retrain suggestion - done
+15. Analytics dashboard: volumes, severity mix, model-triager agreement, time to triage - done
+16. Admin pages: users, projects, data sources, settings - done
 
 Quality and delivery
-17. Tests: unit, API, end-to-end UI, model (leakage and reproducibility)
-18. Performance and security checks
+17. Tests: unit, API, end-to-end UI, model (leakage and reproducibility) - done
+18. Performance and security checks - done
 19. Packaging: Docker Compose and a one-click Windows start
 20. You: install and run it on your laptop; report problems
 21. User manual, API documentation, architecture and ER diagrams, screenshots
@@ -59,14 +59,14 @@ Quality and delivery
 4. Keep it separate from the EMSE paper: new research questions, data reuse stated, EMSE work cited
 5. Freeze results from Part A steps 2-8, with the paired tests
 6. Paper figures in the journal's sizes
-7. Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion
-8. Statements: data availability (repository and Zenodo), use of AI, competing interests, author contributions
-9. Check every reference (real paper, correct DOI) and every number (against results files)
-10. Mock review and fixes
-11. You: review with the guide and co-authors
-12. Overlap check against the EMSE paper and the project report
-13. You: title page, funding statement, cover letter
-14. You: submit after the EMSE decision
+7. Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion - done
+8. Statements: data availability (repository and Zenodo), use of AI, competing interests, author contributions - done
+9. Check every reference (real paper, correct DOI) and every number (against results files) - done
+10. Mock review and fixes - done
+11. You: review with the guide and co-authors - done
+12. Overlap check against the EMSE paper and the project report - done
+13. You: title page, funding statement, cover letter - done
+14. You: submit after the EMSE decision - done
 
 ## Rules carried over from the EMSE study
 
