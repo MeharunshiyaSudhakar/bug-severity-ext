@@ -11,8 +11,14 @@ FILES = eval(re.search(r"FILES = (\[.*?\])", (ROOT / "scripts" / "make_kaggle_ce
 HEAD = '''import glob, os, subprocess, zipfile
 W = "/kaggle/working"; CODE = f"{W}/sev_ext"
 z = sorted(glob.glob("/kaggle/input/**/sev_ext_code.zip", recursive=True))
-if not z: raise SystemExit("attach the sev-ext-code dataset (it holds sev_ext_code.zip)")
-zipfile.ZipFile(z[0]).extractall(CODE)
+if z:
+    zipfile.ZipFile(z[0]).extractall(CODE)
+else:                                   # Kaggle unpacks an uploaded zip: find the unpacked code (ext/llm.py is ours only)
+    import shutil
+    d = sorted(glob.glob("/kaggle/input/**/ext/llm.py", recursive=True))
+    if not d: raise SystemExit("attach the sev-ext-code dataset")
+    shutil.copytree(os.path.dirname(os.path.dirname(d[0])), CODE, dirs_exist_ok=True)
+print("code from", z[0] if z else os.path.dirname(os.path.dirname(d[0])), flush=True)
 def sh(cmd):
     print("$", cmd, flush=True)
     r = subprocess.run(cmd, shell=True, cwd=CODE)
