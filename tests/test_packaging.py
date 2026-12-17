@@ -112,3 +112,18 @@ def test_generated_docs_are_current():
     sys.path.insert(0, str(ROOT / "scripts"))
     import make_docs
     assert make_docs.check() == []
+
+
+def test_web_app_files_have_the_right_type_even_if_the_registry_is_wrong(monkeypatch):
+    """On many Windows PCs the registry maps .js to text/plain; the browser then refuses the app script (blank page)."""
+    import importlib, mimetypes
+    from fastapi.testclient import TestClient
+    mimetypes.add_type("text/plain", ".js"); mimetypes.add_type("text/plain", ".css")      # what such a registry does
+    import triage.main as tm
+    tm = importlib.reload(tm)                                                               # the fix runs at import
+    dist = ROOT / "app" / "frontend" / "dist"
+    js = next((dist / "assets").glob("*.js")).name; css = next((dist / "assets").glob("*.css")).name
+    with TestClient(tm.create_app(serve_frontend=True)) as c:
+        assert "javascript" in c.get(f"/assets/{js}").headers["content-type"]
+        assert c.get(f"/assets/{css}").headers["content-type"].startswith("text/css")
+        assert c.get("/favicon.svg").headers["content-type"].startswith("image/svg+xml")

@@ -17,6 +17,14 @@ async def lifespan(app: FastAPI):
     yield
 
 
+# Windows reads file types from the registry, where other software often maps ".js" to text/plain. Browsers refuse to
+# run a module script sent as text/plain (and the app sends "nosniff"), which leaves a blank page. Fix the types here.
+import mimetypes as _mimetypes
+for _ext, _type in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"),
+                    (".svg", "image/svg+xml"), (".json", "application/json"), (".map", "application/json")):
+    _mimetypes.add_type(_type, _ext)
+
+
 def create_app(serve_frontend: bool = True) -> FastAPI:
     app = FastAPI(title="Severity Triage System", version="1.0", lifespan=lifespan, docs_url=None, redoc_url=None,
                   description="Leak-free, drift-aware bug severity triage. See docs/DESIGN.md and docs/API.md.")
