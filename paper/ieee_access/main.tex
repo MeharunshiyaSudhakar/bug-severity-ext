@@ -1,0 +1,427 @@
+% Draft for IEEE Access. Typeset with IEEEtran (journal) while the official IEEE Access class (ieeeaccess.cls)
+% is not available here; the body, tables and figures carry over unchanged, only the title block and the
+% biographies change format. Every number comes from the repository's results files (see numbers_check.md).
+% Citations marked "% not read in full" in the source rest on titles and abstracts only.
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\newcommand{\oUc}{oUc}
+\newcommand{\nUr}{nUr}
+
+\begin{document}
+
+\title{When Does Bug Severity Prediction Help Triage? Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining}
+
+\author{Meharunshiya~S, Mohamed~Abyaz~M, Pravin~K~S, and P.~A.~Selvaraj%
+\thanks{The authors are with the Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, Tamil Nadu 638060, India.}%
+\thanks{Corresponding author: P.~A.~Selvaraj (e-mail: kpsraj2001@kongu.ac.in).}}
+
+\markboth{IEEE Access (draft)}{Meharunshiya S \MakeLowercase{\textit{et al.}}: When Does Bug Severity Prediction Help Triage?}
+
+\maketitle
+
+\begin{abstract}
+Bug severity predictors are tested as if no severity were known at filing time and as if a trained model never aged. In practice many reporters choose a severity, trackers drift, and retraining can make triage worse. We study these conditions on 210,116 Eclipse and Mozilla reports (MSR 2013) and 71,607 Mozilla reports from 2021 to 2024 (BugsRepo) under a leak-free temporal protocol, and build a triage system around the findings. Where reporters chose a severity, it matched the final level for 95.2\% and 97.3\% of reports, and a calibrated ordinal text model trailed far behind (Macro-F1 0.54 vs 0.90 and 0.66 vs 0.94). The text model pays off on reports filed without a severity, 47.4\% of BugsRepo test reports, scoring 0.405 against 0.279 for defaulting to medium. Retraining before each quarter on all earlier reports beat a never-retrained model in 18 of 19 and 10 of 10 quarters (+0.021 and +0.023 Macro-F1, Holm-adjusted $p \le 0.008$); re-tuning thresholds recovered about half of that gain or less, and a recent-data window was no better than full history. Prompted Qwen2.5 models (1.5B, 3B) trailed the linear model by 0.16 to 0.31 Macro-F1; a LoRA-tuned 0.5B model tied it but needed 3,004 s of GPU training against 58 s on a CPU. Our open-source system explains each prediction, monitors drift monthly, and releases a retrained model only after a time-based hold-out check; replaying 5,000 reports, it flagged drift and the retrained model gained 0.031 Macro-F1 (95\% CI 0.004 to 0.063).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Bug triage, bug severity prediction, concept drift, model retraining, large language models, MLOps, software maintenance.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{everity} tells a development team how much a reported bug hurts its users, and it decides which reports are looked at first. Predicting it from the report's text has been studied for nearly two decades~\cite{menzies2008,long2025,laiq2026}, % not read in full
+from early text classifiers~\cite{menzies2008,lamkanfi2010,lamkanfi2011,tian2012} % not read in full
+to deep networks and language models~\cite{ramay2019,ali2024jss,access2023,compsac2025,asoc2026,promise2024}. % not read in full
+Such studies typically evaluate a model once, against the final severity of each report, and often on a random split~\cite{leakfree2026}.
+
+A severity model in use meets three conditions that such evaluations leave out. First, the reporter often chooses a severity when filing, and triagers change only some of those choices~\cite{xia2016tr,zhou2015}. A model that ignores the reporter's choice may be compared with a weaker baseline than the one triagers already have. Second, a tracker's reports change over time: products come and go, vocabulary shifts, and the mix of severities moves. Models for other software engineering tasks lose accuracy as such drift accumulates~\cite{mcintosh2018,lyu2024}, so a severity model must be updated, and each update can make things worse. Third, large language models (LLMs) are now an obvious candidate for the predictor, but running them costs far more than a linear model, and their benefit over a well-tuned linear baseline is unclear for severity~\cite{kanatov2026}.
+
+In earlier work~\cite{leakfree2026} we proposed LeakFree-Sev, a leak-free evaluation protocol in which reports are deduplicated before splitting and models train only on reports filed before the test reports. Under that protocol a calibrated ordinal linear model, \oUc, was as good as fine-tuned transformers. That work studied a model in isolation. This paper asks what a severity predictor adds to triage in practice, and how to keep it useful over time. We answer four research questions on the same two Bugzilla datasets:
+
+\begin{itemize}
+\item \textbf{RQ1 (reporter labels).} How well does the severity a reporter files predict the final severity, and on which reports does a text model add value?
+\item \textbf{RQ2 (drift and retraining).} How much does a severity model lose over time, and does recalibrating, retraining on all history or retraining on recent data recover it?
+\item \textbf{RQ3 (small LLMs).} Can small open LLMs, prompted or fine-tuned, replace the calibrated linear model?
+\item \textbf{RQ4 (system).} Can a triage system detect drift and release a retrained model only when it is better, at a cost a small team can carry?
+\end{itemize}
+
+Our main findings are as follows. Where a reporter files a severity it is almost always kept, so a text model should be judged where none was filed, which is nearly half of recent Mozilla reports; there it beats the obvious default but remains weak. Retraining on all earlier reports before each quarter is consistently better than never retraining, while recalibration alone recovers about half the gain or less and a recent-data window brings no further benefit. Prompted small LLMs fall far behind the linear model, and a fine-tuned one only ties it. We therefore built the triage system around the linear model, with an explanation for each prediction, a monthly drift monitor and a retraining step that must pass a time-based hold-out check before an administrator can activate the new model.
+
+The contributions of this paper are:
+\begin{enumerate}
+\item an analysis of reporter-filed versus final severity on 281,723 reports, which shows where text-based prediction is needed and how much it helps there (RQ1);
+\item a paired comparison of four model-update strategies over 31 quarterly windows (RQ2) and of eight prompted and two fine-tuned small LLMs against the linear model (RQ3);
+\item an open-source severity triage system (FastAPI and React) with explained predictions, a second-look flag for reporter severities that triagers are likely to change, a drift monitor and hold-out-checked retraining, evaluated in a 5,000-report replay and for latency, throughput and security (RQ4);
+\item a replication package with the code, every result file, the scripts that produced them and the script that redraws each figure.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:design} describes the study design, and Section~\ref{sec:system} the system. Section~\ref{sec:results} answers the research questions, Section~\ref{sec:discussion} discusses implications, Section~\ref{sec:threats} lists threats to validity, and Section~\ref{sec:conclusion} concludes.
+
+\section{Related Work}\label{sec:related}
+
+\subsection{Bug Severity Prediction}
+Early severity predictors classified report text with rule learners, naive Bayes or nearest neighbours~\cite{menzies2008,lamkanfi2010,lamkanfi2011,tian2012}, % not read in full
+later joined by fixer recommendation~\cite{zhang2016}, % not read in full
+deep networks~\cite{ramay2019}, % not read in full
+pre-trained language models and domain-specific representations~\cite{ali2024jss,access2023}, % not read in full
+graph models~\cite{hazra2022,asoc2026,promise2024}, % not read in full
+contrastive learning on LLM embeddings~\cite{compsac2025} % not read in full
+and code-level severity with LLMs~\cite{mashhadi2023}. % not read in full
+Recent reviews survey this work~\cite{long2025,laiq2026}. % not read in full
+Kanatov \emph{et al.}~\cite{kanatov2026} compared fine-tuned open LLMs with TF-IDF and CodeBERT on Eclipse reports. On a class-balanced sample with a random split, a fine-tuned 8B model beat the best TF-IDF model by 0.037 Macro-F1, while zero-shot LLMs trailed every TF-IDF model. Colavito \emph{et al.}~\cite{colavito2024} found that GPT-3.5 without fine-tuning came close to a fine-tuned sentence-transformer model on issue-type labelling (macro-F1 0.81 against 0.82). Evaluation choices can inflate such results: data leakage is common in machine-learning-based science~\cite{kapoor2023}, % not read in full
+and the way data are split changes the measured performance of operations models~\cite{lyu2021}. % not read in full
+Our earlier study~\cite{leakfree2026} showed for severity that a random split, an uncalibrated baseline and accuracy as the headline metric each change the conclusions. We keep that protocol and ask what the predictor adds in use.
+
+\subsection{How Reliable Are Severity Labels?}
+Severity is chosen by people and is partly subjective. Herraiz \emph{et al.}~\cite{herraiz2008} % not read in full
+argued that Eclipse's seven levels are hard to tell apart. Saha \emph{et al.}~\cite{saha2015} found that 78\% to 82\% of fixed Eclipse bugs were marked \emph{normal} and judged that 65\% of 500 sampled \emph{normal} reports were not normal. Tian \emph{et al.}~\cite{tian2016} % not read in full
+reported that about half of duplicate bug reports carry inconsistent severity labels. Field reassignment is frequent: most bug reports have at least one field reassigned~\cite{xia2014}, % not read in full
+and the severity is reassigned or refined for 9.19\% of Eclipse and 7.23\% of Mozilla reports~\cite{xia2016tr}. Across 72 desktop and Android projects, Zhou \emph{et al.}~\cite{zhou2015} found severity changes in 7\% and 8\% of bugs, with reporters underestimating more often than overestimating. Jimenez \emph{et al.}~\cite{jimenez2019} % not read in full
+showed for vulnerability prediction that ignoring when labels become known misleads evaluation. Xia \emph{et al.}~\cite{xia2016tr} predicted whether fields will be reassigned, but did not compare the reporter's severity with text-based prediction. RQ1 does this comparison and asks on which reports text prediction is needed.
+
+\subsection{Concept Drift and Model Updating in Software Engineering}
+Concept drift, a change over time in the relation between inputs and labels, is well studied in machine learning~\cite{gama2014}. % not read in full
+In software engineering, Ekanayake \emph{et al.}~\cite{ekanayake2009} % not read in full
+tracked drift through defect-prediction quality, and conclusions about cross-project defect models were found to depend on the period studied~\cite{bangash2020}. % not read in full
+McIntosh and Kamei~\cite{mcintosh2018} showed that just-in-time defect models trained on short periods lose 11 to 34 AUC points after a year and recommended retraining on recent data. In a partial replication on four other projects, Jahanshahi \emph{et al.}~\cite{jahanshahi2019} found that models trained on all data beat recent-data models. For operations data, Lyu \emph{et al.}~\cite{lyu2024} found that periodic sliding-window retraining beats a static model by 1.5\% to 25.4\% AUC and that drift-guided retraining is comparable, without comparing full-history retraining; later work asked when old models can be reused~\cite{recycle2026}. % not read in full
+For log-level prediction, Ouatiti \emph{et al.}~\cite{ouatiti2024} % not read in full
+studied concept drift and data leakage together. We know of no comparable study for severity prediction; RQ2 compares never retraining, threshold recalibration, full-history and recent-window retraining with paired tests.
+
+\subsection{Deployed Triage Assistants}
+Bug-triage research has long aimed at tools in daily use, chiefly for assigning reports or incidents to developers and teams~\cite{anvik2006,jonsson2016,pham2020} % not read in full
+and labelling issues~\cite{kallis2019,izadi2022}. % not read in full
+Aktas and Yilmaz~\cite{aktas2020} deployed IssueTAG at a large bank: a linear support vector classifier retrained monthly on twelve months of data, with change-point detection on daily accuracy and explanations that users rated helpful for 95\% of the rated assignments. Borg \emph{et al.}~\cite{borg2024} % not read in full
+described the gradual adoption of automated bug assignment at Ericsson. We are not aware of an open tool that applies these practices to severity: one that keeps the triager in control, monitors drift and checks every retrained model on reports it has not seen before it can replace the active one. RQ4 describes and evaluates such a system.
+
+\section{Study Design}\label{sec:design}
+
+\subsection{Datasets}
+We use the two datasets of our earlier study~\cite{leakfree2026} (Table~\ref{tab:data}). \emph{MSR 2013}~\cite{lamkanfi2013} holds Eclipse and Mozilla reports up to the end of 2012, with the full history of each report's severity; we use report titles. \emph{BugsRepo}~\cite{acharya2025} lists Mozilla Bugzilla defects from 2021 to 2024; we use the title and the description (the first comment), fetched from Bugzilla's public REST API, and the severity history. Severity is mapped to three ordered levels: \emph{low} (trivial, minor, S4), \emph{medium} (normal, S3) and \emph{high} (major, critical, blocker, S1, S2). The \emph{final} severity, the last value in a report's history, is the label throughout. The \emph{filed} severity is the value when the report was created. In BugsRepo a reporter may leave the field unset; we treat such reports as having no filed severity.
+
+\begin{table}[!t]
+\caption{Datasets After Cleaning and the Temporal 70/10/20 Split}\label{tab:data}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & MSR 2013 & BugsRepo \\
+\midrule
+Projects & Eclipse, Mozilla & Mozilla \\
+Text & title & title + description \\
+Reports & 210,116 & 71,607 \\
+Low / medium / high (\%) & 7.3 / 72.2 / 20.5 & 53.4 / 38.9 / 7.7 \\
+Training reports & 147,081 & 50,125 \\
+Validation reports & 21,012 & 7,161 \\
+Test reports & 42,023 & 14,321 \\
+Test period starts & 2011-02-16 & 2023-11-12 \\
+Test period ends & 2013-01-01 & 2024-11-15 \\
+Test reports with a filed severity & 99.9\% & 52.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Leak-Free Protocol and Base Model}
+All experiments follow LeakFree-Sev~\cite{leakfree2026}. Texts are normalized and exact duplicates removed before any split. Reports are ordered by creation time; the oldest 70\% train, the next 10\% validate, and the newest 20\% test. The TF-IDF vocabulary is fitted on training data only, and every hyperparameter and threshold is chosen on validation data. The run stops if a text appears in both training and test data.
+
+The base model, \oUc, is an ordinal TF-IDF model~\cite{frank2001}: word unigrams and bigrams feed two linear support vector machines (SVMs) that score $y > \text{low}$ and $y > \text{medium}$, and two decision thresholds on these scores are tuned on validation data to maximize Macro-F1. \nUr\ is a plain three-class linear SVM with default decisions. Both use scikit-learn~\cite{pedregosa2011}. We report Macro-F1, the unweighted mean of per-class F1, as the main metric, with quadratic weighted kappa (QWK)~\cite{cohen1968} and mean absolute error (MAE) on the ordinal levels as secondary metrics.
+
+\subsection{RQ1: Reporter Labels}
+On the test split of each dataset we compare predictors of the final severity: the reporter's filed level, with \emph{medium} where none was filed; the text models \oUc\ and \nUr; the filed level where present and \oUc\ otherwise; and an ordinal SVM on the text plus a one-hot code of the filed level (\emph{text + reporter}). We report results on all test reports and separately on reports with and without a filed severity. We also train a \emph{change detector}: a linear SVM on the text, the filed level and the component that predicts whether triagers will change a filed level, tuned on validation average precision.
+
+\subsection{RQ2: Drift and Retraining}
+We cut each dataset's later years into quarterly test windows, 20 for MSR 2013 (2008 to 2012) and 11 for BugsRepo (2022 to 2024), skipping a quarter with fewer than 200 reports. Four strategies predict exactly the same test reports. \emph{Static} trains \oUc\ once on all reports before the first window. \emph{Recalibrated} keeps the static model but re-tunes its two thresholds on the previous quarter. \emph{Expanding} retrains before every quarter on all earlier reports, and \emph{sliding} on the most recent 730 days (MSR 2013) or 365 days (BugsRepo) only. Retrained models tune their thresholds on the newest 10\% of their own training data. For each window we also record the share of high-severity reports and the out-of-vocabulary (OOV) rate, the share of a report's words unknown to the static model.
+
+\subsection{RQ3: Small Language Models}
+We prompt Qwen2.5-Instruct models with 1.5B and 3B parameters~\cite{qwen25} on the BugsRepo test split. The prompt defines the three levels (for example, \emph{high}: a crash, hang, data loss, security problem, or a major feature broken with no workaround) and asks for one word. Zero-shot prompts hold only the new report; few-shot prompts add four training reports retrieved by TF-IDF similarity, with their final levels and, where possible, at least one example of each level. The prediction is the level whose answer word has the highest next-token probability, and the \emph{calibrated} variants add per-class biases tuned on 1,000 validation reports. Because inference is slow, prompted models are scored on a random sample of 2,000 test reports (seed 0; 992 low, 877 medium, 131 high), against \oUc\ and \nUr\ on the same reports. We also fine-tune Qwen2.5-0.5B with LoRA~\cite{hu2022lora} (rank 16, 2,165,376 trainable parameters) as a three-class classifier on the newest 30,000 training reports for at most two epochs, keep the epoch with the best validation Macro-F1, and score the full test split, with and without per-class biases tuned as above. The LLM runs used two NVIDIA T4 GPUs.
+
+\subsection{Statistics}
+Paired comparisons use a bootstrap over test reports (1,000 resamples) for the difference in each metric with its 95\% confidence interval (CI). RQ2 also uses a Wilcoxon signed-rank test~\cite{wilcoxon1945} over windows. Where a question involves several comparisons we adjust $p$-values with Holm's method~\cite{holm1979}.
+
+\section{The Triage System}\label{sec:system}
+
+\subsection{Requirements}
+From RQ1 to RQ3 and from the literature on deployed assistants~\cite{aktas2020} we set five requirements. R1: the triager decides, and the model only proposes. R2: every prediction comes with the reasons a triager can check. R3: the reporter's severity is shown and is questioned only where triagers often change such values. R4: drift is visible per period, against a baseline. R5: a retrained model is checked on reports it has not seen and is activated only by a person, who can roll it back.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figs/fig_loop.pdf}
+\caption{The triage loop. New reports are predicted with explanations; triagers keep or change the level; their decisions feed a monthly drift monitor and serve as training data for retraining. A retrained model is a candidate until it passes a hold-out check and an administrator activates it.}
+\label{fig:loop}
+\end{figure*}
+
+\subsection{Architecture}
+Fig.~\ref{fig:loop} shows the loop the system supports. The server is written in Python with FastAPI and SQLAlchemy and stores data in SQLite or PostgreSQL; the browser client is a React single-page application. Three roles have separate rights: reporters file and follow their own reports, triagers decide severities, import reports and see the monitor, and administrators also manage users, projects, settings and model versions. Reports enter through a web form, CSV upload, or importers for the Bugzilla and GitHub REST APIs. The API has 39 endpoints, and an audit log records sign-ins, submissions, decisions, imports and every change to users, projects, settings and models. Sign-in uses signed JSON web tokens and PBKDF2 password hashes, and five failed sign-ins lock an account for 15 minutes.
+
+\subsection{Prediction and Explanation}
+The active model is an \oUc\ model with three additions. The \emph{confidence} of a prediction is its score's distance to the nearest threshold, binned into thirds on validation data; the interface shows how often predictions of that confidence were right on validation data (for the shipped MSR 2013 model, 61\%, 77\% and 82\% for low, medium and high confidence). The \emph{key words} are the terms that pushed the score up or down the most. The \emph{similar reports} are the five most similar of the newest 30,000 training reports, with their final severities. Where the reporter filed a severity, the change detector of RQ1 raises a \emph{second-look} flag if triagers are likely to change it. The triage queue orders open reports by predicted severity, then by the flag, then by age, and keyboard shortcuts accept or change a level (Fig.~\ref{fig:screens}).
+
+\subsection{Drift Monitor}
+For every calendar month with at least 30 decided reports, the monitor compares the model's predictions with the triagers' decisions and reports agreement, Macro-F1 with a bootstrap CI, QWK, MAE, the mix of decided and predicted severities and the OOV rate. The first three months in which a model version serves form its baseline. A later month raises an \emph{accuracy} alert when its Macro-F1 is more than 0.05 below the baseline and the upper end of its CI is below the baseline too, a \emph{vocabulary} alert when the OOV rate rises more than 5 points, and a \emph{mix} alert when the decided severity mix moves more than 0.10 in total variation distance. When one of the last two months carries an alert and at least 30 triaged reports are newer than the active model's training data, the monitor suggests retraining; if the model has already learned from those months, it says so instead. All thresholds are settings.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig_retrain.pdf}
+\caption{Retraining with a time-based hold-out check. The challenger never sees the hold-out; the verdict is stored with the candidate version, and activation stays a human decision.}
+\label{fig:retrain}
+\end{figure*}
+
+\subsection{Retraining With a Hold-Out Check}
+Retraining runs as a background task (Fig.~\ref{fig:retrain}). Its training data are the shipped base data plus every triaged report, labelled with its latest decision, deduplicated as in the study. The newest 91 days of decisions form a hold-out. A challenger is trained on everything older, with its regularization constant and thresholds tuned on a temporal validation slice, and the challenger and the active model (the champion) predict the hold-out. The check passes when the challenger's Macro-F1 is at least the champion's minus a margin (zero by default), and a paired bootstrap adds the difference's 95\% CI for the administrator; the hold-out must hold at least 50 reports. The final candidate is then refit on all data with the challenger's settings and saved together with the check's verdict. An administrator activates it, activates it despite a failed check, or rejects it, and can roll back to any earlier version. Activation never happens automatically.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.9\columnwidth]{figs/screen_decide.png}
+\caption{Decision panel of the triage queue: the predicted level with its confidence and how often such predictions were right, a second-look note on the reporter's severity, the key words and (below, cut off) similar past reports.}
+\label{fig:screens}
+\end{figure}
+
+\subsection{Implementation and Deployment}
+The system ships with two models trained by the study pipeline, one on MSR 2013 and one on BugsRepo, and with a replay command that feeds a dataset's history through the system: reports arrive on their real filing dates, the active model predicts them, and the real final severity is recorded as the triager's decision. It starts with one script on Windows or Linux, or with Docker Compose. Fifty automated tests cover the API, the model, the importers, packaging and the browser client. An offline API reference, a user manual and design documents are part of the repository.
+
+\section{Results}\label{sec:results}
+
+\subsection{RQ1: Reporter Labels Versus Final Severity}
+Triagers rarely change a filed severity level. Of the reports with a filed severity, 95.2\% of MSR 2013 reports (10,137 changed: 6,566 up and 3,571 down) and 97.3\% of BugsRepo reports (1,095 changed: 428 up and 667 down) keep their level. Changes come early: the median time to the final value was 0.5 days on MSR 2013 and 14.5 days on BugsRepo, and 80\% and 60\% of changes happened within 30 days. These rates are lower than the 7\% to 9\% reported for any severity change~\cite{xia2016tr,zhou2015}, partly because a change within a level, such as \emph{major} to \emph{critical}, does not count here.
+
+\begin{table}[!t]
+\caption{RQ1: Predicting the Final Severity on the Test Split}\label{tab:rq1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & MSR 2013 & \multicolumn{3}{c}{BugsRepo, Macro-F1} & BugsRepo \\
+\cmidrule(lr){3-5}
+Predictor & Macro-F1 & all & filed & not filed & QWK (all) \\
+\midrule
+Reporter's level$^a$ & \textbf{0.902} & 0.733 & \textbf{0.942} & 0.279 & \textbf{0.784} \\
+Text, \oUc & 0.542 & 0.627 & 0.661 & 0.405 & 0.661 \\
+Text, \nUr & 0.513 & 0.591 & 0.601 & \textbf{0.406} & 0.667 \\
+Reporter's, else \oUc & 0.901 & 0.717 & \textbf{0.942} & 0.405 & 0.745 \\
+Text + reporter & \textbf{0.902} & \textbf{0.740} & 0.941 & 0.352 & 0.782 \\
+\midrule
+Test reports & 42,023 & 14,321 & 7,531 & 6,790 & 14,321 \\
+\bottomrule
+\end{tabular}\\[2pt]
+\parbox{\linewidth}{\scriptsize $^a$ \emph{Medium} where the reporter filed no severity, so on reports without one it equals always predicting \emph{medium}.}
+\end{table}
+
+Table~\ref{tab:rq1} and Fig.~\ref{fig:rq1} compare the predictors. Where a severity was filed, the reporter's level is far ahead of any text model: Macro-F1 0.902 against 0.542 for \oUc\ on MSR 2013, and 0.942 against 0.661 on the BugsRepo reports with a filed severity. Adding the text to the reporter's level helps little: +0.001 (95\% CI $-0.000$ to $+0.001$, $p = 0.212$) on MSR 2013 and +0.007 (0.001 to 0.013, $p = 0.024$) on all BugsRepo test reports.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figs/fig_rq1_where_text_helps.png}
+\caption{RQ1: Macro-F1 against the final severity for the reporter's filed level, the \oUc\ text model and both combined, on (a) all MSR 2013 test reports, and BugsRepo test reports (b) with and (c) without a filed severity. Where none was filed, the reporter's level is \emph{medium}.}
+\label{fig:rq1}
+\end{figure*}
+
+The text model matters on the reports filed without a severity, 47.4\% of the BugsRepo test reports. Their final severities differ from the rest: 72.1\% end as medium and 10.3\% as high, while 75.2\% of reports with a filed severity are low. On them, \oUc\ reaches Macro-F1 0.405 against 0.279 for defaulting to medium, a gain of 0.126 (0.112 to 0.140, $p = 0.002$), and \nUr\ is no different (0.406). The task is hard: the QWK of \oUc\ on these reports is only 0.164, and the default \emph{medium} is right more often (72.1\% against 65.3\% accuracy) because it never predicts the rarer levels. The \emph{text + reporter} model is worse on these reports (0.352) than \oUc, probably because it leans on the filed level, which is missing here. Training \oUc\ on filed instead of final levels lowers its Macro-F1 on BugsRepo from 0.627 to 0.601.
+
+The change detector finds some of the filed levels that triagers will change, but not reliably. Its test average precision is 0.119 (0.110 to 0.129) on MSR 2013 against a 4.5\% base rate, and 0.112 (0.081 to 0.160) on BugsRepo against 1.9\%. Reviewing the 5\% of filed reports with the highest scores would catch 22\% of the changes at 20\% precision on MSR 2013, and 34\% at 13\% precision on BugsRepo.
+
+\textbf{Answer to RQ1.} A filed severity is a strong predictor of the final one, and a text model adds almost nothing to it. Text-based prediction is needed for reports filed without a severity, where it clearly beats the obvious default but stays weak. The second-look flag can point triagers to some likely changes, at a precision between 13\% and 20\%.
+
+\subsection{RQ2: Drift and Retraining}
+Both trackers drift (Fig.~\ref{fig:rq2}c,d). In MSR 2013 the share of high-severity reports fell from between 19.5\% and 25.0\% per quarter before mid-2011 to between 11.3\% and 14.1\% afterwards, and the static model's OOV rate rose from 6.5\% in the first quarter to 14.6\% in the last. In BugsRepo the high-severity share stayed between 6.1\% and 9.3\% and the OOV rate between 5.9\% and 9.2\%.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/fig_rq2_drift.png}
+\caption{RQ2: (a, b) Macro-F1 per quarter for the four update strategies; (c, d) share of high-severity reports and OOV rate of the static model per quarter. In the first quarter the static, recalibrated and expanding models coincide. One BugsRepo quarter had fewer than 200 reports and was skipped.}
+\label{fig:rq2}
+\end{figure*}
+
+\begin{table*}[!t]
+\caption{RQ2: Pooled Test Results and Paired Comparisons of Update Strategies}\label{tab:rq2}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{MSR 2013 (20 quarters, 144,489 test reports)} & \multicolumn{3}{c}{BugsRepo (11 quarters, 50,609 test reports)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Strategy & Macro-F1 & QWK & MAE & Macro-F1 & QWK & MAE \\
+\midrule
+Static (never retrained) & 0.514 & 0.372 & 0.313 & 0.632 & 0.651 & 0.242 \\
+Recalibrated thresholds & 0.525 & 0.382 & 0.289 & 0.642 & 0.655 & 0.248 \\
+Expanding (all history) & \textbf{0.535} & \textbf{0.396} & \textbf{0.285} & 0.655 & \textbf{0.673} & \textbf{0.235} \\
+Sliding (recent window) & 0.530 & 0.388 & 0.289 & \textbf{0.656} & 0.670 & 0.237 \\
+\midrule
+Comparison & $\Delta$Macro-F1 [95\% CI] & better/worse & Holm $p$ & $\Delta$Macro-F1 [95\% CI] & better/worse & Holm $p$ \\
+\midrule
+Expanding $-$ static & +0.021 [0.019, 0.023] & 18/1 & 0.0006 & +0.023 [0.020, 0.027] & 10/0 & 0.0078 \\
+Sliding $-$ static & +0.017 [0.014, 0.019] & 16/4 & 0.0006 & +0.024 [0.020, 0.029] & 10/0 & 0.0078 \\
+Recalibrated $-$ static & +0.011 [0.009, 0.012] & 12/7 & 0.184 & +0.009 [0.006, 0.013] & 8/2 & 0.039 \\
+Sliding $-$ expanding & $-$0.004 [$-$0.006, $-$0.002] & 5/15 & 0.0073 & +0.001 [$-$0.003, 0.005] & 1/9 & 0.084 \\
+\bottomrule
+\end{tabular}\\[2pt]
+\parbox{\textwidth}{\scriptsize $\Delta$: pooled paired-bootstrap difference over all test reports; better/worse: quarters in which the first strategy had the higher/lower Macro-F1; $p$: Wilcoxon signed-rank test over quarters, Holm-adjusted.}
+\end{table*}
+
+Retraining recovers what the static model loses (Table~\ref{tab:rq2}, Fig.~\ref{fig:rq2}a,b). Retraining on all earlier reports before each quarter beat the static model by 0.021 Macro-F1 on MSR 2013 and 0.023 on BugsRepo, and it was better in 18 of 19 and 10 of 10 quarters after the first. On MSR 2013 the gap widened as the drift grew: the static model fell to 0.490 in the last quarter while the expanding model stayed at 0.546. Re-tuning the static model's thresholds on the previous quarter recovered about half of the gain on MSR 2013 (+0.011, not significant over windows) and less than half on BugsRepo (+0.009). A model trained only on recent reports was no better than one trained on all of them: on MSR 2013 it was worse ($-0.004$, worse in 15 of 20 quarters), and on BugsRepo the difference was not significant and the sliding model was worse in 9 of 10 quarters, though it won the last quarter by a wide margin.
+
+\textbf{Answer to RQ2.} A severity model loses accuracy as trackers drift, and retraining before each period on all available history recovers about 0.02 Macro-F1 consistently. Recalibration alone is a weaker remedy, and discarding old reports does not help. The system therefore retrains on all data and monitors drift between retrainings.
+
+\subsection{RQ3: Small Language Models}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figs/fig_rq3_llm.png}
+\caption{RQ3: Macro-F1 difference from \oUc\ with paired-bootstrap 95\% CIs. Prompted models and \nUr\ are scored on a 2,000-report test sample, LoRA models on the full BugsRepo test split (14,321 reports). ``cal.'' marks per-class biases tuned on validation data.}
+\label{fig:rq3}
+\end{figure}
+
+\begin{table}[!t]
+\caption{RQ3: Small LLMs Versus the Linear Model on BugsRepo}\label{tab:rq3}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccr@{}}
+\toprule
+Model & Macro-F1 & QWK & MAE & GPU s \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{2,000-report test sample}} \\
+\oUc & \textbf{0.619} & \textbf{0.681} & 0.230 & -- \\
+\nUr & 0.581 & 0.680 & \textbf{0.201} & -- \\
+Qwen2.5-1.5B, zero-shot & 0.316 & 0.169 & 0.554 & \multirow{2}{*}{376$^a$} \\
+\quad calibrated & 0.401 & 0.207 & 0.509 & \\
+Qwen2.5-1.5B, few-shot & 0.413 & 0.192 & 0.598 & \multirow{2}{*}{728$^a$} \\
+\quad calibrated & 0.448 & 0.229 & 0.512 & \\
+Qwen2.5-3B, zero-shot & 0.306 & 0.165 & 0.564 & \multirow{2}{*}{714$^a$} \\
+\quad calibrated & 0.387 & 0.201 & 0.526 & \\
+Qwen2.5-3B, few-shot & 0.448 & 0.146 & 0.542 & \multirow{2}{*}{1,361$^a$} \\
+\quad calibrated & 0.461 & 0.195 & 0.496 & \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Full test split (14,321 reports)}} \\
+\oUc & 0.627 & 0.661 & 0.244 & -- \\
+LoRA Qwen2.5-0.5B & \textbf{0.632} & 0.643 & 0.267 & \multirow{2}{*}{3,004$^b$} \\
+\quad calibrated & \textbf{0.632} & \textbf{0.663} & \textbf{0.234} & \\
+\bottomrule
+\end{tabular}\\[2pt]
+\parbox{\linewidth}{\scriptsize GPU s: seconds on two T4 GPUs; $^a$ inference on the 2,000 reports, $^b$ training. \oUc\ trains in 58.3 s on a CPU.}
+\end{table}
+
+Prompting does not work for this task at these model sizes (Fig.~\ref{fig:rq3}, Table~\ref{tab:rq3}). Every prompted variant trailed \oUc\ on the same 2,000 reports, by 0.158 (3B, few-shot, calibrated; 95\% CI 0.126 to 0.187) to 0.313 Macro-F1 (3B, zero-shot), all with Holm-adjusted $p = 0.009$. Retrieved examples and calibration helped every model, but the larger model was not consistently better. Even the plain linear SVM \nUr\ was much closer to \oUc\ ($-0.038$).
+
+Fine-tuning closes the gap but does not open a new one. On the full test split, the LoRA model reached Macro-F1 0.632 against 0.627 for \oUc: +0.005 (95\% CI $-0.003$ to $+0.012$, $p = 0.182$). Without calibration it had lower QWK ($-0.018$, $p = 0.001$) and higher MAE (+0.023, $p = 0.001$), because it predicts \emph{high} more often: its recall was 0.394 against 0.278 for \oUc\ on high-severity reports and 0.769 against 0.825 on medium ones. With calibration it matched \oUc\ on QWK and had a slightly lower MAE ($-0.010$, $p = 0.001$). Training took 3,004 s on two GPUs, against 58.3 s on a CPU for \oUc, and the prompted models needed 0.19 to 0.68 s per report on two GPUs against 7.7 ms per explained prediction for \oUc\ on two CPU cores (Section~\ref{sec:rq4}).
+
+\textbf{Answer to RQ3.} Small prompted LLMs cannot replace the calibrated linear model for severity prediction, and a fine-tuned small LLM only ties it at a far higher training and serving cost. The system therefore keeps the linear model, which also makes its explanations and frequent retraining cheap.
+
+\subsection{RQ4: The System in Use}\label{sec:rq4}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.97\textwidth]{figs/fig_rq4_monitor.png}
+\caption{RQ4: The drift monitor during a replay of 5,000 MSR 2013 test-period reports through the shipped model. (a) Monthly Macro-F1 with bootstrap 95\% CIs and agreement with the recorded decisions; (b) share of high-severity decisions and OOV rate. Baselines are the first three months; crosses mark accuracy alerts (Macro-F1 below the alert line with the whole CI below the baseline) and vocabulary alerts. Shaded: the 91-day hold-out used by the retraining check.}
+\label{fig:rq4}
+\end{figure*}
+
+\emph{Replay.} We replayed a random sample of 5,000 reports of the MSR 2013 test period (between 11.3\% and 12.3\% of each full quarter's reports) through a fresh installation with the shipped MSR 2013 model, which had not seen these reports. The replay imported and predicted the reports and recorded 4,960 decisions in 6.1 s; the 40 newest reports were left open.
+
+\emph{Monitoring.} Over the 23 months, the model agreed with 79.7\% of the decisions, with a pooled Macro-F1 of 0.550. Fig.~\ref{fig:rq4} shows what the monitor reported. Against a baseline Macro-F1 of 0.546 from the first three months, it raised accuracy alerts in June 2011, November 2011 and December 2012, and vocabulary alerts when the OOV rate reached 11.9\% and 12.6\% in February and April 2012, against a baseline of 6.5\%. From June 2011 on, every month raised a mix alert, because the share of high-severity decisions fell from 25.7\% in the baseline months to between 9.7\% and 18.0\%. This is the same shift that the offline windows of RQ2 show. Agreement \emph{rose} over the same period, from 69.5\%, 72.0\% and 73.3\% in the baseline months to between 76.1\% and 85.7\% from May 2011 on, because the medium class grew: a monitor that tracked only agreement or accuracy would have reported improvement. At the end of the replay the monitor suggested retraining, as 4,960 triaged reports were newer than the model's training data.
+
+\begin{table}[!t]
+\caption{RQ4: Hold-Out Check of the Retrained Model After the Replay}\label{tab:rq4}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+624 hold-out reports & Champion & Challenger & Diff. [95\% CI] \\
+\midrule
+Macro-F1 & 0.5361 & \textbf{0.5672} & +0.0311 [0.0038, 0.0633] \\
+QWK & 0.4424 & \textbf{0.4728} & -- \\
+MAE & 0.1971 & \textbf{0.1667} & -- \\
+Accuracy & 0.8045 & \textbf{0.8349} & -- \\
+\bottomrule
+\end{tabular}\\[2pt]
+\parbox{\linewidth}{\scriptsize Hold-out: decisions from 2012-09-17 on. Challenger trained on the 172,272 older reports; paired bootstrap $p = 0.02$; check passed.}
+\end{table}
+
+\emph{Retraining.} The training data held the base data and 4,850 triaged reports after deduplication. The retraining step held out the 624 decisions from 17 September 2012 on and trained the challenger on the 172,272 older reports. On the hold-out, the challenger beat the active model on every metric (Table~\ref{tab:rq4}); the Macro-F1 difference was +0.031 (95\% CI 0.004 to 0.063, $p = 0.02$), so the check passed and the candidate waited for an administrator on the models page. Retraining took 27.2 s on the two-core test machine and 154.8 s on a Windows laptop, where the same check gave the same figures.
+
+\begin{table}[!t]
+\caption{RQ4: Measured Cost and Security Checks}\label{tab:perf}
+\centering
+\footnotesize
+\begin{tabular}{@{}lr@{}}
+\toprule
+Measure (2 CPU cores, 1 worker, SQLite) & Value \\
+\midrule
+Model file / load time & 6.2 MB / 0.51 s \\
+Explained prediction, median / 95th pct. & 7.73 / 9.07 ms \\
+Batch prediction with explanations & 0.9 ms per report \\
+API prediction, 4 concurrent clients & 169 requests/s, 0 errors \\
+API prediction, 8 concurrent clients & 157 requests/s, 0 errors \\
+CSV import of 10,000 reports & 852 reports/s \\
+Dashboard / drift page, 5,000 reports, median & 376 / 475 ms \\
+Server memory after start / after tests & 231 / 544 MB \\
+Security checks passed & 16 of 16 \\
+Automated tests passed & 50 of 50 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Cost and security.} Table~\ref{tab:perf} lists measurements on a two-core machine. A prediction with its explanation took 7.73 ms at the median, and the server answered 169 prediction requests per second with four concurrent clients. All 16 security checks passed: every protected route refuses requests without a valid token, each role is refused the routes above it, forged and unsigned tokens are rejected, injection strings in search and sign-in do nothing, report text is never rendered as HTML, security headers are set on every page, passwords are stored only as salted hashes, and repeated failed sign-ins lock the account. Installed from the repository on a Windows laptop, the system first showed a blank page because the Windows registry mapped JavaScript files to a text type that the browser refused under the system's content-type policy; we fixed the server's type table and added a regression test.
+
+\textbf{Answer to RQ4.} The system detected the drift that RQ2 measured offline, flagged it within months, and retrained a model that passed a time-based hold-out check by 0.031 Macro-F1. It does so on a laptop-class machine, in milliseconds per prediction and minutes per retraining.
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{For Practitioners}
+\emph{Use the reporter's severity where it exists.} Most filed severities survive triage, so a predictor that overrides them would mostly add noise. Our system shows the filed level and asks for a second look only where the change detector expects a change. A model is needed where no severity is filed, which in BugsRepo is nearly half of the reports.
+
+\emph{Retrain on all data, routinely, and check before switching.} Retraining recovers about 0.02 Macro-F1 per quarter at a cost of seconds to minutes. Keeping the full history was never worse than keeping only recent data, which also argues against discarding old reports for privacy or storage reasons unless required. Because a retrained model can still be worse on the newest reports, for example after a burst of mislabelled decisions, the check on a time-based hold-out and a human activation step are cheap safeguards.
+
+\emph{Monitor Macro-F1 and the label mix, not agreement.} In the replay, agreement rose while Macro-F1 fell, because the medium class grew. A monitor based on accuracy would have hidden the drift.
+
+\emph{Prefer a calibrated linear model to a small LLM.} At the sizes a small team can run, prompted LLMs were far worse and a fine-tuned one was no better, while they needed GPUs and tens of times more time to train or to predict.
+
+\subsection{For Researchers}
+Severity studies should state whether a filed severity is available and evaluate on the reports without one, because a model that only reproduces filed levels can look strong on all reports. The low QWK on reports filed without a severity shows that this part of the task is far from solved, and it is where better text models, possibly with product or component context, would matter. Studies of model updating should include full-history retraining, which prior work on operations data did not compare~\cite{lyu2024}, and should test strategies with paired tests over windows.
+
+\section{Threats to Validity}\label{sec:threats}
+\emph{Construct validity.} The final severity is a proxy for the true severity; it is itself partly subjective~\cite{saha2015,tian2016}. % tian2016: not read in full
+The three-level mapping hides changes within a level, so our change rates are lower than in studies that count every change. In RQ2, models retrained before a window use the final labels of all earlier reports; in practice some recent labels would still change, but most changes happen within 30 days of filing. The replay records the real final severity as the triager's decision, so it tests monitoring and retraining under real drift but not how triagers react to the predictions; a user study remains future work.
+
+\emph{Internal validity.} All tuning uses validation data, splits are temporal, and duplicates are removed before splitting, but near-duplicates with different wording remain. The prompted LLMs were scored on a 2,000-report sample, and their prompts and decoding could be improved; the LoRA run used one seed and at most two epochs.
+
+\emph{External validity.} Both datasets come from Bugzilla and open-source projects, and MSR 2013 has titles only. Commercial trackers, other severity scales and larger LLMs may behave differently. Timings depend on the hardware described.
+
+\emph{Conclusion validity.} We use paired bootstrap tests with 1,000 resamples and Holm's correction where questions involve several comparisons; the RQ2 Wilcoxon tests rest on 10 to 20 windows.
+
+\section{Conclusion}\label{sec:conclusion}
+A severity predictor is most useful where triage has least information: on reports filed without a severity. There it beats the obvious default but leaves much room for improvement, while on reports with a filed severity the reporter's choice is hard to beat. Trackers drift, and retraining before each period on all history is a consistent and cheap remedy; small LLMs do not change this picture. We built these lessons into an open triage system whose drift monitor and hold-out-checked retraining caught and corrected drift in a replay of real history. Future work will run the system with triagers on a live tracker, study reports filed without a severity in more depth, and test larger LLMs under the same protocol.
+
+\section*{Data Availability}
+The code of the system and the study, every result file, the scripts that produced them and the script that redraws each figure are in the project repository, which will be made public on acceptance. Both datasets are public~\cite{lamkanfi2013,acharya2025}.
+
+\section*{Acknowledgment}
+The authors used an AI assistant (Claude, Anthropic) to help draft and edit the text of all sections, to write analysis and figure code, and to develop parts of the system's code. All numbers come from the authors' result files, and the authors checked the text, the code and every reference and take full responsibility for the content.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\begin{IEEEbiographynophoto}{Meharunshiya S}
+is an undergraduate student in the Department of Computer Science and Design, Kongu Engineering College, Perundurai, India. Her interests include software engineering, machine learning and enterprise applications. ORCID: 0009-0008-0935-1049.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Mohamed Abyaz M}
+is an undergraduate student in the Department of Computer Science and Design, Kongu Engineering College, Perundurai, India. ORCID: 0009-0008-8405-1900.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Pravin K S}
+is an undergraduate student in the Department of Computer Science and Design, Kongu Engineering College, Perundurai, India. ORCID: 0009-0004-7383-7706.
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{P. A. Selvaraj}
+is an Associate Professor in the Department of Computer Science and Design, Kongu Engineering College, Perundurai, India. ORCID: 0000-0002-9096-289X.
+\end{IEEEbiographynophoto}
+
+\end{document}

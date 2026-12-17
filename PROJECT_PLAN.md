@@ -51,20 +51,20 @@ Quality and delivery
 26. Final checks: every number against the results files; you: college plagiarism check; rehearse
 27. You: final review on 9 Jan
 
-### Part B: Journal paper (on hold until the project is finished)
+### Part B: Journal paper (IEEE Access; draft in paper/ieee_access)
 
-1. You: confirm the main contribution (default: when severity prediction helps, given that triagers keep the reporter's severity; flagging severities that will change; drift)
-2. You: confirm the journal (default: Journal of Systems and Software); collect its author guidelines
-3. Literature check for novelty: severity changes after filing, reassignment, drift in triage models, LLM severity prediction
-4. Keep it separate from the EMSE paper: new research questions, data reuse stated, EMSE work cited
-5. Freeze results from Part A steps 2-8, with the paired tests
-6. Paper figures in the journal's sizes
-7. Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion
-8. Statements: data availability (repository and Zenodo), use of AI, competing interests, author contributions
-9. Check every reference (real paper, correct DOI) and every number (against results files)
-10. Mock review and fixes
+1. [done] You: confirm the main contribution (chosen: research + system; default was: when severity prediction helps, given that triagers keep the reporter's severity; flagging severities that will change; drift)
+2. [done] You: confirm the journal (chosen: IEEE Access; fallback JSS); author guidelines read
+3. [done] Literature check for novelty: severity changes after filing, reassignment, drift in triage models, LLM severity prediction
+4. [done] Keep it separate from the EMSE paper: new research questions, data reuse stated, EMSE work cited
+5. [done] Freeze results from Part A steps 2-8, with the paired tests (plus results/paper_ieee, results/system_case)
+6. [done] Paper figures in the journal's sizes (scripts/make_paper_figures.py)
+7. [done] Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion
+8. [part] Statements: data availability and use of AI written; competing interests, author contributions and funding still to add
+9. [done] Check every reference (real paper, correct DOI) and every number (against results files): paper/ieee_access/numbers_check.md
+10. [done] Mock review and fixes (own pass; guide review is step 11)
 11. You: review with the guide and co-authors
-12. Overlap check against the EMSE paper and the project report
+12. [part] Overlap check against the EMSE paper (1.0% of words in shared 8-word runs); project report not written yet
 13. You: title page, funding statement, cover letter
 14. You: submit after the EMSE decision
 

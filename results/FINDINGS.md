@@ -102,7 +102,7 @@ Change detector (will triagers change the filed severity?): base rate 4.5%, aver
 
 ## Small LLMs (zero- and few-shot) vs oUc: bugsrepo
 
-- Same stratified test sample of 2,000 reports (mix low/medium/high [992, 877, 131]), 4 retrieved examples for few-shot; 'cal' = class bias tuned on 1,000 validation reports.
+- Same random test sample (seed 0) of 2,000 reports (mix low/medium/high [992, 877, 131]), 4 retrieved examples for few-shot; 'cal' = class bias tuned on 1,000 validation reports.
 
 | Model | Macro-F1 | QWK | MAE | Macro-F1 vs oUc [95% CI] | p (Holm) |
 |---|---|---|---|---|---|

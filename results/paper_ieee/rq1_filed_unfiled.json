@@ -1,0 +1,142 @@
+{
+ "filed": {
+  "n": 7531,
+  "final_mix": [
+   0.752,
+   0.2017,
+   0.0463
+  ],
+  "metrics": {
+   "reporter": {
+    "n": 7531,
+    "macro_f1": 0.9417,
+    "qwk": 0.9606,
+    "mae": 0.0204,
+    "acc": 0.9811
+   },
+   "text_oUc": {
+    "n": 7531,
+    "macro_f1": 0.6609,
+    "qwk": 0.7616,
+    "mae": 0.1356,
+    "acc": 0.8683
+   },
+   "text_nUr": {
+    "n": 7531,
+    "macro_f1": 0.6014,
+    "qwk": 0.7517,
+    "mae": 0.1226,
+    "acc": 0.8797
+   },
+   "reporter_else_text": {
+    "n": 7531,
+    "macro_f1": 0.9417,
+    "qwk": 0.9606,
+    "mae": 0.0204,
+    "acc": 0.9811
+   },
+   "text_plus_reporter": {
+    "n": 7531,
+    "macro_f1": 0.9406,
+    "qwk": 0.9595,
+    "mae": 0.0211,
+    "acc": 0.9805
+   },
+   "const_medium": {
+    "n": 7531,
+    "macro_f1": 0.1119,
+    "qwk": 0.0,
+    "mae": 0.7983,
+    "acc": 0.2017
+   }
+  }
+ },
+ "unfiled": {
+  "n": 6790,
+  "final_mix": [
+   0.1764,
+   0.7206,
+   0.1029
+  ],
+  "metrics": {
+   "reporter": {
+    "n": 6790,
+    "macro_f1": 0.2792,
+    "qwk": 0.0,
+    "mae": 0.2794,
+    "acc": 0.7206
+   },
+   "text_oUc": {
+    "n": 6790,
+    "macro_f1": 0.4053,
+    "qwk": 0.1643,
+    "mae": 0.3641,
+    "acc": 0.6526
+   },
+   "text_nUr": {
+    "n": 6790,
+    "macro_f1": 0.4062,
+    "qwk": 0.165,
+    "mae": 0.3094,
+    "acc": 0.6994
+   },
+   "reporter_else_text": {
+    "n": 6790,
+    "macro_f1": 0.4053,
+    "qwk": 0.1643,
+    "mae": 0.3641,
+    "acc": 0.6526
+   },
+   "text_plus_reporter": {
+    "n": 6790,
+    "macro_f1": 0.3519,
+    "qwk": 0.0884,
+    "mae": 0.2853,
+    "acc": 0.7187
+   },
+   "const_medium": {
+    "n": 6790,
+    "macro_f1": 0.2792,
+    "qwk": 0.0,
+    "mae": 0.2794,
+    "acc": 0.7206
+   }
+  }
+ },
+ "unfiled_bootstrap": {
+  "text_oUc vs const_medium": {
+   "diff": 0.1261,
+   "ci95": [
+    0.1124,
+    0.1399
+   ],
+   "p_two_sided": 0.002
+  },
+  "text_oUc vs text_nUr": {
+   "diff": -0.0009,
+   "ci95": [
+    -0.0134,
+    0.0123
+   ],
+   "p_two_sided": 0.8731
+  }
+ },
+ "unfiled_confusion_text_oUc": [
+  [
+   154,
+   936,
+   108
+  ],
+  [
+   208,
+   4091,
+   594
+  ],
+  [
+   5,
+   508,
+   186
+  ]
+ ],
+ "_source": "labels_bugsrepo/test_predictions.npz (BugsRepo test split, 14,321 reports); filed==3 means no severity filed; 'reporter' = filed level, medium if none; bootstrap 1000 resamples, seed 0"
+}

@@ -63,7 +63,7 @@ def drift_section(name, s):
 
 def llm_section(s):
     m, out = s["metrics"], ["## Small LLMs (zero- and few-shot) vs oUc: bugsrepo\n"]
-    out.append(f"- Same stratified test sample of {s['n_test_sample']:,} reports (mix low/medium/high {s['test_mix']}), "
+    out.append(f"- Same random test sample (seed 0) of {s['n_test_sample']:,} reports (mix low/medium/high {s['test_mix']}), "
                f"{s['k_examples']} retrieved examples for few-shot; 'cal' = class bias tuned on {s['n_val_sample']:,} validation reports.\n")
     out.append("| Model | Macro-F1 | QWK | MAE | Macro-F1 vs oUc [95% CI] | p (Holm) |\n|---|---|---|---|---|---|")
     for k, v in m.items():
