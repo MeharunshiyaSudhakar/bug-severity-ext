@@ -149,7 +149,7 @@ Fig.~\ref{fig:arch} shows the architecture. A React client in the browser talks 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.82\textwidth]{figs/Figure_1.pdf}
-\caption{Architecture of the triage system. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{Architecture of the triage system.}
 \label{fig:arch}
 \end{figure}
 
@@ -158,7 +158,7 @@ Fig.~\ref{fig:loop} shows how a report moves through the system. The active mode
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figs/Figure_2.pdf}
-\caption{Workflow. A retrained model stays a candidate until it passes the hold-out check and an administrator activates it. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{Workflow. A retrained model stays a candidate until it passes the hold-out check and an administrator activates it.}
 \label{fig:loop}
 \end{figure}
 
@@ -181,7 +181,7 @@ Retraining runs as a background task (Fig.~\ref{fig:retrain}). The training data
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figs/Figure_3.pdf}
-\caption{Retraining with a time-based hold-out check. The challenger never sees the hold-out. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{Retraining with a time-based hold-out check. The challenger never sees the hold-out.}
 \label{fig:retrain}
 \end{figure}
 
@@ -221,7 +221,7 @@ Table~\ref{tab:rq1} and Fig.~\ref{fig:rq1} compare the predictors. When a severi
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figs/Figure_5.pdf}
-\caption{RQ1: Macro-F1 against the final severity for the filed level, the oUc text model and both combined, on (a) all MSR 2013 test reports and on BugsRepo test reports (b) with and (c) without a filed severity. Where none was filed, the filed level counts as medium. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{RQ1: Macro-F1 against the final severity for the filed level, the oUc text model and both combined, on (a) all MSR 2013 test reports and on BugsRepo test reports (b) with and (c) without a filed severity. Where none was filed, the filed level counts as medium.}
 \label{fig:rq1}
 \end{figure}
 
@@ -237,7 +237,7 @@ Both trackers drift (Fig.~\ref{fig:rq2}c,d). In MSR 2013 the quarterly share of 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figs/Figure_6.pdf}
-\caption{RQ2: (a, b) Macro-F1 per quarter for the four update strategies; (c, d) share of high-severity reports and OOV rate of the static model per quarter. In the first quarter the static, recalibrated and expanding models coincide. One BugsRepo quarter with fewer than 200 reports was skipped. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{RQ2: (a, b) Macro-F1 per quarter for the four update strategies; (c, d) share of high-severity reports and OOV rate of the static model per quarter. In the first quarter the static, recalibrated and expanding models coincide. One BugsRepo quarter with fewer than 200 reports was skipped.}
 \label{fig:rq2}
 \end{figure}
 
@@ -284,7 +284,7 @@ Retraining recovers what the static model loses (Table~\ref{tab:rq2}, Fig.~\ref{
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.6\textwidth]{figs/Figure_7.pdf}
-\caption{RQ3: Macro-F1 difference from oUc with paired-bootstrap 95\% CIs. Prompted models and nUr were scored on a 2,000-report test sample, LoRA models on the full BugsRepo test split (14,321 reports). ``cal.'' marks per-class biases tuned on validation data. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{RQ3: Macro-F1 difference from oUc with paired-bootstrap 95\% CIs. Prompted models and nUr were scored on a 2,000-report test sample, LoRA models on the full BugsRepo test split (14,321 reports). ``cal.'' marks per-class biases tuned on validation data.}
 \label{fig:rq3}
 \end{figure}
 
@@ -329,7 +329,7 @@ Fine-tuning closed the gap but did not open a new one. On the full test split th
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figs/Figure_8.pdf}
-\caption{RQ4: The drift monitor during a replay of 5,000 MSR 2013 test-period reports through the shipped model. (a) Monthly Macro-F1 with bootstrap 95\% CIs and agreement with the recorded decisions; (b) share of high-severity decisions and OOV rate. Baselines are the first three months; crosses mark accuracy alerts (Macro-F1 below the alert line with the whole CI below the baseline) and vocabulary alerts. Shaded: the 91-day hold-out used by the retraining check. Drawn with code written with the help of an AI assistant (Claude).}
+\caption{RQ4: The drift monitor during a replay of 5,000 MSR 2013 test-period reports through the shipped model. (a) Monthly Macro-F1 with bootstrap 95\% CIs and agreement with the recorded decisions; (b) share of high-severity decisions and OOV rate. Baselines are the first three months; crosses mark accuracy alerts (Macro-F1 below the alert line with the whole CI below the baseline) and vocabulary alerts. Shaded: the 91-day hold-out used by the retraining check.}
 \label{fig:rq4}
 \end{figure}
 
