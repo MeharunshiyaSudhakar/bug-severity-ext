@@ -10,8 +10,6 @@
 \newcommand{\oUc}{oUc}
 \newcommand{\nUr}{nUr}
 \journal{Information and Software Technology}
-% Every number comes from the repository's results files (numbers_check.md).
-% Citations marked "% not read in full" rest on titles and abstracts only.
 \begin{document}
 \begin{frontmatter}
 \title{When Does Bug Severity Prediction Help Triage? Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining}
@@ -47,9 +45,9 @@ Bug triage \sep Bug severity prediction \sep Concept drift \sep Model retraining
 \linenumbers
 
 \section{Introduction}
-Severity tells a development team how much a reported bug hurts its users, and it decides which reports are looked at first. Predicting it from the report's text has been studied for nearly two decades~\cite{menzies2008,long2025,laiq2026}, % not read in full
-from early text classifiers~\cite{menzies2008,lamkanfi2010,lamkanfi2011,tian2012} % not read in full
-to deep networks and language models~\cite{ramay2019,ali2024jss,access2023,compsac2025,asoc2026,promise2024}. % not read in full
+Severity tells a development team how much a reported bug hurts its users, and it decides which reports are looked at first. Predicting it from the report's text has been studied for nearly two decades~\cite{menzies2008,long2025,laiq2026},
+from early text classifiers~\cite{menzies2008,lamkanfi2010,lamkanfi2011,tian2012}
+to deep networks and language models~\cite{ramay2019,ali2024jss,access2023,compsac2025,asoc2026,promise2024}.
 Such studies typically evaluate a model once, against the final severity of each report, and often on a random split~\cite{leakfree2026}.
 
 A severity model in use meets three conditions that such evaluations leave out. First, the reporter often chooses a severity when filing, and triagers change only some of those choices~\cite{xia2016tr,zhou2015}. A model that ignores the reporter's choice may be compared with a weaker baseline than the one triagers already have. Second, a tracker's reports change over time: products come and go, vocabulary shifts, and the mix of severities moves. Models for other software engineering tasks lose accuracy as such drift accumulates~\cite{mcintosh2018,lyu2024}, so a severity model must be updated, and each update can make things worse. Third, large language models (LLMs) are now an obvious candidate for the predictor, but running them costs far more than a linear model, and their benefit over a well-tuned linear baseline is unclear for severity~\cite{kanatov2026}.
@@ -78,37 +76,37 @@ Section~\ref{sec:related} reviews related work, Section~\ref{sec:design} describ
 \section{Related Work}\label{sec:related}
 
 \subsection{Bug Severity Prediction}
-Early severity predictors classified report text with rule learners, naive Bayes or nearest neighbours~\cite{menzies2008,lamkanfi2010,lamkanfi2011,tian2012}, % not read in full
-later joined by fixer recommendation~\cite{zhang2016}, % not read in full
-deep networks~\cite{ramay2019}, % not read in full
-pre-trained language models and domain-specific representations~\cite{ali2024jss,access2023}, % not read in full
-graph models~\cite{hazra2022,asoc2026,promise2024}, % not read in full
-contrastive learning on LLM embeddings~\cite{compsac2025} % not read in full
-and code-level severity with LLMs~\cite{mashhadi2023}. % not read in full
-Recent reviews survey this work~\cite{long2025,laiq2026}. % not read in full
-Kanatov \emph{et al.}~\cite{kanatov2026} compared fine-tuned open LLMs with TF-IDF and CodeBERT on Eclipse reports. On a class-balanced sample with a random split, a fine-tuned 8B model beat the best TF-IDF model by 0.037 Macro-F1, while zero-shot LLMs trailed every TF-IDF model. Colavito \emph{et al.}~\cite{colavito2024} found that GPT-3.5 without fine-tuning came close to a fine-tuned sentence-transformer model on issue-type labelling (macro-F1 0.81 against 0.82). Evaluation choices can inflate such results: data leakage is common in machine-learning-based science~\cite{kapoor2023}, % not read in full
-and the way data are split changes the measured performance of operations models~\cite{lyu2021}. % not read in full
+Early severity predictors classified report text with rule learners, naive Bayes or nearest neighbours~\cite{menzies2008,lamkanfi2010,lamkanfi2011,tian2012},
+later joined by fixer recommendation~\cite{zhang2016},
+deep networks~\cite{ramay2019},
+pre-trained language models and domain-specific representations~\cite{ali2024jss,access2023},
+graph models~\cite{hazra2022,asoc2026,promise2024},
+contrastive learning on LLM embeddings~\cite{compsac2025}
+and code-level severity with LLMs~\cite{mashhadi2023}.
+Recent reviews survey this work~\cite{long2025,laiq2026}.
+Kanatov \emph{et al.}~\cite{kanatov2026} compared fine-tuned open LLMs with TF-IDF and CodeBERT on Eclipse reports. On a class-balanced sample with a random split, a fine-tuned 8B model beat the best TF-IDF model by 0.037 Macro-F1, while zero-shot LLMs trailed every TF-IDF model. Colavito \emph{et al.}~\cite{colavito2024} found that GPT-3.5 without fine-tuning came close to a fine-tuned sentence-transformer model on issue-type labelling (macro-F1 0.81 against 0.82). Evaluation choices can inflate such results: data leakage is common in machine-learning-based science~\cite{kapoor2023},
+and the way data are split changes the measured performance of operations models~\cite{lyu2021}.
 Our earlier study~\cite{leakfree2026} showed for severity that a random split, an uncalibrated baseline and accuracy as the headline metric each change the conclusions. We keep that protocol and ask what the predictor adds in use.
 
 \subsection{How Reliable Are Severity Labels?}
-Severity is chosen by people and is partly subjective. Herraiz \emph{et al.}~\cite{herraiz2008} % not read in full
-argued that Eclipse's seven levels are hard to tell apart. Saha \emph{et al.}~\cite{saha2015} found that 78\% to 82\% of fixed Eclipse bugs were marked \emph{normal} and judged that 65\% of 500 sampled \emph{normal} reports were not normal. Tian \emph{et al.}~\cite{tian2016} % not read in full
-reported that about half of duplicate bug reports carry inconsistent severity labels. Field reassignment is frequent: most bug reports have at least one field reassigned~\cite{xia2014}, % not read in full
-and the severity is reassigned or refined for 9.19\% of Eclipse and 7.23\% of Mozilla reports~\cite{xia2016tr}. Across 72 desktop and Android projects, Zhou \emph{et al.}~\cite{zhou2015} found severity changes in 7\% and 8\% of bugs, with reporters underestimating more often than overestimating. Jimenez \emph{et al.}~\cite{jimenez2019} % not read in full
+Severity is chosen by people and is partly subjective. Herraiz \emph{et al.}~\cite{herraiz2008}
+argued that Eclipse's seven levels are hard to tell apart. Saha \emph{et al.}~\cite{saha2015} found that 78\
+reported that about half of duplicate bug reports carry inconsistent severity labels. Field reassignment is frequent: most bug reports have at least one field reassigned~\cite{xia2014},
+and the severity is reassigned or refined for 9.19\% of Eclipse and 7.23\% of Mozilla reports~\cite{xia2016tr}. Across 72 desktop and Android projects, Zhou \emph{et al.}~\cite{zhou2015} found severity changes in 7\% and 8\% of bugs, with reporters underestimating more often than overestimating. Jimenez \emph{et al.}~\cite{jimenez2019}
 showed for vulnerability prediction that ignoring when labels become known misleads evaluation. Xia \emph{et al.}~\cite{xia2016tr} predicted whether fields will be reassigned, but did not compare the reporter's severity with text-based prediction. RQ1 does this comparison and asks on which reports text prediction is needed.
 
 \subsection{Concept Drift and Model Updating in Software Engineering}
-Concept drift, a change over time in the relation between inputs and labels, is well studied in machine learning~\cite{gama2014}. % not read in full
-In software engineering, Ekanayake \emph{et al.}~\cite{ekanayake2009} % not read in full
-tracked drift through defect-prediction quality, and conclusions about cross-project defect models were found to depend on the period studied~\cite{bangash2020}. % not read in full
-McIntosh and Kamei~\cite{mcintosh2018} showed that just-in-time defect models trained on short periods lose 11 to 34 AUC points after a year and recommended retraining on recent data. In a partial replication on four other projects, Jahanshahi \emph{et al.}~\cite{jahanshahi2019} found that models trained on all data beat recent-data models. For operations data, Lyu \emph{et al.}~\cite{lyu2024} found that periodic sliding-window retraining beats a static model by 1.5\% to 25.4\% AUC and that drift-guided retraining is comparable, without comparing full-history retraining; later work asked when old models can be reused~\cite{recycle2026}. % not read in full
-For log-level prediction, Ouatiti \emph{et al.}~\cite{ouatiti2024} % not read in full
+Concept drift, a change over time in the relation between inputs and labels, is well studied in machine learning~\cite{gama2014}.
+In software engineering, Ekanayake \emph{et al.}~\cite{ekanayake2009}
+tracked drift through defect-prediction quality, and conclusions about cross-project defect models were found to depend on the period studied~\cite{bangash2020}.
+McIntosh and Kamei~\cite{mcintosh2018} showed that just-in-time defect models trained on short periods lose 11 to 34 AUC points after a year and recommended retraining on recent data. In a partial replication on four other projects, Jahanshahi \emph{et al.}~\cite{jahanshahi2019} found that models trained on all data beat recent-data models. For operations data, Lyu \emph{et al.}~\cite{lyu2024} found that periodic sliding-window retraining beats a static model by 1.5\% to 25.4\% AUC and that drift-guided retraining is comparable, without comparing full-history retraining; later work asked when old models can be reused~\cite{recycle2026}.
+For log-level prediction, Ouatiti \emph{et al.}~\cite{ouatiti2024}
 studied concept drift and data leakage together. We know of no comparable study for severity prediction; RQ2 compares never retraining, threshold recalibration, full-history and recent-window retraining with paired tests.
 
 \subsection{Deployed Triage Assistants}
-Bug-triage research has long aimed at tools in daily use, chiefly for assigning reports or incidents to developers and teams~\cite{anvik2006,jonsson2016,pham2020} % not read in full
-and labelling issues~\cite{kallis2019,izadi2022}. % not read in full
-Aktas and Yilmaz~\cite{aktas2020} deployed IssueTAG at a large bank: a linear support vector classifier retrained monthly on twelve months of data, with change-point detection on daily accuracy and explanations that users rated helpful for 95\% of the rated assignments. Borg \emph{et al.}~\cite{borg2024} % not read in full
+Bug-triage research has long aimed at tools in daily use, chiefly for assigning reports or incidents to developers and teams~\cite{anvik2006,jonsson2016,pham2020}
+and labelling issues~\cite{kallis2019,izadi2022}.
+Aktas and Yilmaz~\cite{aktas2020} deployed IssueTAG at a large bank: a linear support vector classifier retrained monthly on twelve months of data, with change-point detection on daily accuracy and explanations that users rated helpful for 95\% of the rated assignments. Borg \emph{et al.}~\cite{borg2024}
 described the gradual adoption of automated bug assignment at Ericsson. We are not aware of an open tool that applies these practices to severity: one that keeps the triager in control, monitors drift and checks every retrained model on reports it has not seen before it can replace the active one. RQ4 describes and evaluates such a system.
 
 \section{Study Design}\label{sec:design}
@@ -406,7 +404,7 @@ Automated tests passed & 50 of 50 \\
 Severity studies should state whether a filed severity is available and evaluate on the reports without one, because a model that only reproduces filed levels can look strong on all reports. The low QWK on reports filed without a severity shows that this part of the task is far from solved, and it is where better text models, possibly with product or component context, would matter. Studies of model updating should include full-history retraining, which prior work on operations data did not compare~\cite{lyu2024}, and should test strategies with paired tests over windows.
 
 \section{Threats to Validity}\label{sec:threats}
-\emph{Construct validity.} The final severity is a proxy for the true severity; it is itself partly subjective~\cite{saha2015,tian2016}. % tian2016: not read in full
+\emph{Construct validity.} The final severity is a proxy for the true severity; it is itself partly subjective~\cite{saha2015,tian2016}. 
 The three-level mapping hides changes within a level, so our change rates are lower than in studies that count every change. In RQ2, models retrained before a window use the final labels of all earlier reports; in practice some recent labels would still change, but most changes happen within 30 days of filing. The replay records the real final severity as the triager's decision, so it tests monitoring and retraining under real drift but not how triagers react to the predictions; a user study remains future work.
 
 \emph{Internal validity.} All tuning uses validation data, splits are temporal, and duplicates are removed before splitting, but near-duplicates with different wording remain. The prompted LLMs were scored on a 2,000-report sample, and their prompts and decoding could be improved; the LoRA run used one seed and at most two epochs.

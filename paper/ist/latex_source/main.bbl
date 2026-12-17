@@ -1,0 +1,356 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{menzies2008}
+T.~Menzies, A.~Marcus, Automated severity assessment of software defect
+  reports, in: 2008 IEEE International Conference on Software Maintenance,
+  2008, pp. 346--355.
+\newblock \href {https://doi.org/10.1109/icsm.2008.4658083}
+  {\path{doi:10.1109/icsm.2008.4658083}}.
+
+\bibitem{long2025}
+G.~Long, J.~Gong, H.~Fang, T.~Chen, Learning software bug reports: A systematic
+  literature review, ACM Transactions on Software Engineering and Methodology
+  35~(7) (2026) 1--47.
+\newblock \href {https://doi.org/10.1145/3750040} {\path{doi:10.1145/3750040}}.
+
+\bibitem{laiq2026}
+M.~Laiq, F.~Dobslaw, Automatic techniques for issue report classification: A
+  systematic mapping study, Automated Software Engineering 33~(3) (2026) 72.
+\newblock \href {https://doi.org/10.1007/s10515-026-00616-x}
+  {\path{doi:10.1007/s10515-026-00616-x}}.
+
+\bibitem{lamkanfi2010}
+A.~Lamkanfi, S.~Demeyer, E.~Giger, B.~Goethals, Predicting the severity of a
+  reported bug, in: 2010 7th IEEE Working Conference on Mining Software
+  Repositories (MSR 2010), 2010, pp. 1--10.
+\newblock \href {https://doi.org/10.1109/msr.2010.5463284}
+  {\path{doi:10.1109/msr.2010.5463284}}.
+
+\bibitem{lamkanfi2011}
+A.~Lamkanfi, S.~Demeyer, Q.~D. Soetens, T.~Verdonck, Comparing mining
+  algorithms for predicting the severity of a reported bug, in: 2011 15th
+  European Conference on Software Maintenance and Reengineering, 2011, pp.
+  249--258.
+\newblock \href {https://doi.org/10.1109/csmr.2011.31}
+  {\path{doi:10.1109/csmr.2011.31}}.
+
+\bibitem{tian2012}
+Y.~Tian, D.~Lo, C.~Sun, Information retrieval based nearest neighbor
+  classification for fine-grained bug severity prediction, in: 2012 19th
+  Working Conference on Reverse Engineering, 2012, pp. 215--224.
+\newblock \href {https://doi.org/10.1109/wcre.2012.31}
+  {\path{doi:10.1109/wcre.2012.31}}.
+
+\bibitem{ramay2019}
+W.~Y. Ramay, Q.~Umer, X.~C. Yin, C.~Zhu, I.~Illahi, Deep neural network-based
+  severity prediction of bug reports, IEEE Access 7 (2019) 46846--46857.
+\newblock \href {https://doi.org/10.1109/access.2019.2909746}
+  {\path{doi:10.1109/access.2019.2909746}}.
+
+\bibitem{ali2024jss}
+A.~Ali, Y.~Xia, Q.~Umer, M.~Osman, {BERT} based severity prediction of bug
+  reports for the maintenance of mobile applications, Journal of Systems and
+  Software 208 (2024) 111898.
+\newblock \href {https://doi.org/10.1016/j.jss.2023.111898}
+  {\path{doi:10.1016/j.jss.2023.111898}}.
+
+\bibitem{access2023}
+Y.~Wei, C.~Zhang, T.~Ren, Improving bug severity prediction with
+  domain-specific representation learning, IEEE Access 11 (2023) 62829--62839.
+\newblock \href {https://doi.org/10.1109/access.2023.3279205}
+  {\path{doi:10.1109/access.2023.3279205}}.
+
+\bibitem{compsac2025}
+M.~Rumman, E.~Roy, A.~Zaman, J.~S. Bradbury, A contrastive learning approach to
+  bug severity classification with large language model embeddings, in: 2025
+  IEEE 49th Annual Computers, Software, and Applications Conference (COMPSAC),
+  2025, pp. 1376--1381.
+\newblock \href {https://doi.org/10.1109/compsac65507.2025.00172}
+  {\path{doi:10.1109/compsac65507.2025.00172}}.
+
+\bibitem{asoc2026}
+A.~Zhou, G.~Liu, J.~Mei, Bug report severity prediction based on text embedding
+  via graph transformer, Applied Soft Computing 189 (2026) 114491.
+\newblock \href {https://doi.org/10.1016/j.asoc.2025.114491}
+  {\path{doi:10.1016/j.asoc.2025.114491}}.
+
+\bibitem{promise2024}
+J.~Acharya, G.~Ginde, Graph neural network vs. large language model: A
+  comparative analysis for bug report priority and severity prediction, in:
+  Proceedings of the 20th International Conference on Predictive Models and
+  Data Analytics in Software Engineering, 2024, pp. 2--11.
+\newblock \href {https://doi.org/10.1145/3663533.3664042}
+  {\path{doi:10.1145/3663533.3664042}}.
+
+\bibitem{leakfree2026}
+{Meharunshiya S}, {Mohamed Abyaz M}, {Pravin K S}, P.~A. Selvaraj, Leak-free
+  evaluation of ordinal bug severity prediction: Random splits, uncalibrated
+  baselines and the limited gains of transformers, submitted for publication
+  (2026).
+
+\bibitem{xia2016tr}
+X.~Xia, D.~Lo, E.~Shihab, X.~Wang, Automated bug report field reassignment and
+  refinement prediction, IEEE Transactions on Reliability 65~(3) (2016)
+  1094--1113.
+\newblock \href {https://doi.org/10.1109/tr.2015.2484074}
+  {\path{doi:10.1109/tr.2015.2484074}}.
+
+\bibitem{zhou2015}
+B.~Zhou, I.~Neamtiu, R.~Gupta, Experience report: How do bug characteristics
+  differ across severity classes: A multi-platform study, in: 2015 IEEE 26th
+  International Symposium on Software Reliability Engineering (ISSRE), 2015,
+  pp. 507--517.
+\newblock \href {https://doi.org/10.1109/issre.2015.7381843}
+  {\path{doi:10.1109/issre.2015.7381843}}.
+
+\bibitem{mcintosh2018}
+S.~McIntosh, Y.~Kamei, Are fix-inducing changes a moving target? a longitudinal
+  case study of just-in-time defect prediction, IEEE Transactions on Software
+  Engineering 44~(5) (2018) 412--428.
+\newblock \href {https://doi.org/10.1109/tse.2017.2693980}
+  {\path{doi:10.1109/tse.2017.2693980}}.
+
+\bibitem{lyu2024}
+Y.~Lyu, H.~Li, Z.~M.~J. Jiang, A.~E. Hassan, On the model update strategies for
+  supervised learning in {AIOps} solutions, ACM Transactions on Software
+  Engineering and Methodology 33~(7) (2024) 1--38.
+\newblock \href {https://doi.org/10.1145/3664599} {\path{doi:10.1145/3664599}}.
+
+\bibitem{kanatov2026}
+A.~Kanatov, T.~Bayan, A.~Boranbayev, Bug severity classification with
+  fine-tuned open {LLMs}: A paired comparison with {TF-IDF} and {CodeBERT}
+  baselines on {Eclipse} reports, arXiv:2610.34127 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2610.34127}
+  {\path{doi:10.48550/arXiv.2610.34127}}.
+
+\bibitem{zhang2016}
+T.~Zhang, J.~Chen, G.~Yang, B.~Lee, X.~Luo, Towards more accurate severity
+  prediction and fixer recommendation of software bugs, Journal of Systems and
+  Software 117 (2016) 166--184.
+\newblock \href {https://doi.org/10.1016/j.jss.2016.02.034}
+  {\path{doi:10.1016/j.jss.2016.02.034}}.
+
+\bibitem{hazra2022}
+R.~Hazra, A.~Dwivedi, A.~Mukherjee, Is this bug severe? a text-cum-graph based
+  model for bug severity prediction, in: Lecture Notes in Computer Science,
+  2023, pp. 236--252.
+\newblock \href {https://doi.org/10.1007/978-3-031-26422-1_15}
+  {\path{doi:10.1007/978-3-031-26422-1_15}}.
+
+\bibitem{mashhadi2023}
+E.~Mashhadi, H.~Ahmadvand, H.~Hemmati, Method-level bug severity prediction
+  using source code metrics and {LLMs}, in: Proc. IEEE 34th Int. Symp. Software
+  Reliability Engineering (ISSRE), 2023.
+\newblock \href {https://doi.org/10.48550/arXiv.2309.03044}
+  {\path{doi:10.48550/arXiv.2309.03044}}.
+
+\bibitem{colavito2024}
+G.~Colavito, F.~Lanubile, N.~Novielli, L.~Quaranta, Leveraging {GPT}-like
+  {LLMs} to automate issue labeling, in: Proceedings of the 21st International
+  Conference on Mining Software Repositories, 2024, pp. 469--480.
+\newblock \href {https://doi.org/10.1145/3643991.3644903}
+  {\path{doi:10.1145/3643991.3644903}}.
+
+\bibitem{kapoor2023}
+S.~Kapoor, A.~Narayanan, Leakage and the reproducibility crisis in
+  machine-learning-based science, Patterns 4~(9) (2023) 100804.
+\newblock \href {https://doi.org/10.1016/j.patter.2023.100804}
+  {\path{doi:10.1016/j.patter.2023.100804}}.
+
+\bibitem{lyu2021}
+Y.~Lyu, H.~Li, M.~Sayagh, Z.~M.~J. Jiang, A.~E. Hassan, An empirical study of
+  the impact of data splitting decisions on the performance of {AIOps}
+  solutions, ACM Transactions on Software Engineering and Methodology 30~(4)
+  (2021) 1--38.
+\newblock \href {https://doi.org/10.1145/3447876} {\path{doi:10.1145/3447876}}.
+
+\bibitem{herraiz2008}
+I.~Herraiz, D.~M. German, J.~M. Gonzalez-Barahona, G.~Robles, Towards a
+  simplification of the bug report form in eclipse, in: Proceedings of the 2008
+  international working conference on Mining software repositories, 2008, pp.
+  145--148.
+\newblock \href {https://doi.org/10.1145/1370750.1370786}
+  {\path{doi:10.1145/1370750.1370786}}.
+
+\bibitem{saha2015}
+R.~K. Saha, J.~Lawall, S.~Khurshid, D.~E. Perry, Are these bugs really
+  "normal"?, in: 2015 IEEE/ACM 12th Working Conference on Mining Software
+  Repositories, 2015, pp. 258--268.
+\newblock \href {https://doi.org/10.1109/msr.2015.31}
+  {\path{doi:10.1109/msr.2015.31}}.
+
+\bibitem{xia2014}
+X.~Xia, D.~Lo, M.~Wen, E.~Shihab, B.~Zhou, An empirical study of bug report
+  field reassignment, in: 2014 Software Evolution Week - IEEE Conference on
+  Software Maintenance, Reengineering, and Reverse Engineering (CSMR-WCRE),
+  2014, pp. 174--183.
+\newblock \href {https://doi.org/10.1109/csmr-wcre.2014.6747167}
+  {\path{doi:10.1109/csmr-wcre.2014.6747167}}.
+
+\bibitem{jimenez2019}
+M.~Jimenez, R.~Rwemalika, M.~Papadakis, F.~Sarro, Y.~L. Traon, M.~Harman, The
+  importance of accounting for real-world labelling when predicting software
+  vulnerabilities, in: Proceedings of the 2019 27th ACM Joint Meeting on
+  European Software Engineering Conference and Symposium on the Foundations of
+  Software Engineering, 2019, pp. 695--705.
+\newblock \href {https://doi.org/10.1145/3338906.3338941}
+  {\path{doi:10.1145/3338906.3338941}}.
+
+\bibitem{gama2014}
+J.~Gama, I.~Žliobaitė, A.~Bifet, M.~Pechenizkiy, A.~Bouchachia, A survey on
+  concept drift adaptation, ACM Computing Surveys 46~(4) (2014) 1--37.
+\newblock \href {https://doi.org/10.1145/2523813} {\path{doi:10.1145/2523813}}.
+
+\bibitem{ekanayake2009}
+J.~Ekanayake, J.~Tappolet, H.~C. Gall, A.~Bernstein, Tracking concept drift of
+  software projects using defect prediction quality, in: 2009 6th IEEE
+  International Working Conference on Mining Software Repositories, 2009, pp.
+  51--60.
+\newblock \href {https://doi.org/10.1109/msr.2009.5069480}
+  {\path{doi:10.1109/msr.2009.5069480}}.
+
+\bibitem{bangash2020}
+A.~A. Bangash, H.~Sahar, A.~Hindle, K.~Ali, On the time-based conclusion
+  stability of cross-project defect prediction models, Empirical Software
+  Engineering 25~(6) (2020) 5047--5083.
+\newblock \href {https://doi.org/10.1007/s10664-020-09878-9}
+  {\path{doi:10.1007/s10664-020-09878-9}}.
+
+\bibitem{jahanshahi2019}
+H.~Jahanshahi, D.~Jothimani, A.~Başar, M.~Cevik, Does chronology matter in
+  {JIT} defect prediction?, in: Proceedings of the Fifteenth International
+  Conference on Predictive Models and Data Analytics in Software Engineering,
+  2019, pp. 90--99.
+\newblock \href {https://doi.org/10.1145/3345629.3351449}
+  {\path{doi:10.1145/3345629.3351449}}.
+
+\bibitem{recycle2026}
+Y.~Lyu, H.~Li, H.~Li, A.~E. Hassan, Can we recycle our old models? an empirical
+  evaluation of model selection mechanisms for {AIOps} solutions, Empirical
+  Software Engineering 31~(4) (2026) 89.
+\newblock \href {https://doi.org/10.1007/s10664-026-10834-2}
+  {\path{doi:10.1007/s10664-026-10834-2}}.
+
+\bibitem{ouatiti2024}
+Y.~E. Ouatiti, M.~Sayagh, N.~Kerzazi, B.~Adams, A.~E. Hassan, The impact of
+  concept drift and data leakage on log level prediction models, Empirical
+  Software Engineering 29~(5) (2024) 123.
+\newblock \href {https://doi.org/10.1007/s10664-024-10518-9}
+  {\path{doi:10.1007/s10664-024-10518-9}}.
+
+\bibitem{anvik2006}
+J.~Anvik, L.~Hiew, G.~C. Murphy, Who should fix this bug?, in: Proceedings of
+  the 28th international conference on Software engineering, 2006, pp.
+  361--370.
+\newblock \href {https://doi.org/10.1145/1134285.1134336}
+  {\path{doi:10.1145/1134285.1134336}}.
+
+\bibitem{jonsson2016}
+L.~Jonsson, M.~Borg, D.~Broman, K.~Sandahl, S.~Eldh, P.~Runeson, Automated bug
+  assignment: Ensemble-based machine learning in large scale industrial
+  contexts, Empirical Software Engineering 21~(4) (2015) 1533--1578.
+\newblock \href {https://doi.org/10.1007/s10664-015-9401-9}
+  {\path{doi:10.1007/s10664-015-9401-9}}.
+
+\bibitem{pham2020}
+P.~Pham, V.~Jain, L.~Dauterman, J.~Ormont, N.~Jain, {DeepTriage}, in:
+  Proceedings of the 26th ACM SIGKDD International Conference on Knowledge
+  Discovery \& Data Mining, 2020, pp. 3281--3289.
+\newblock \href {https://doi.org/10.1145/3394486.3403380}
+  {\path{doi:10.1145/3394486.3403380}}.
+
+\bibitem{kallis2019}
+R.~Kallis, A.~D. Sorbo, G.~Canfora, S.~Panichella, {Ticket Tagger}: Machine
+  learning driven issue classification, in: 2019 IEEE International Conference
+  on Software Maintenance and Evolution (ICSME), 2019, pp. 406--409.
+\newblock \href {https://doi.org/10.1109/icsme.2019.00070}
+  {\path{doi:10.1109/icsme.2019.00070}}.
+
+\bibitem{izadi2022}
+M.~Izadi, K.~Akbari, A.~Heydarnoori, Predicting the objective and priority of
+  issue reports in software repositories, Empirical Software Engineering 27~(2)
+  (2022) 50.
+\newblock \href {https://doi.org/10.1007/s10664-021-10085-3}
+  {\path{doi:10.1007/s10664-021-10085-3}}.
+
+\bibitem{aktas2020}
+E.~U. Aktas, C.~Yilmaz, Automated issue assignment: results and insights from
+  an industrial case, Empirical Software Engineering 25~(5) (2020) 3544--3589.
+\newblock \href {https://doi.org/10.1007/s10664-020-09846-3}
+  {\path{doi:10.1007/s10664-020-09846-3}}.
+
+\bibitem{borg2024}
+M.~Borg, L.~Jonsson, E.~Engström, B.~Bartalos, A.~Szabó, Adopting automated
+  bug assignment in practice — a longitudinal case study at {Ericsson},
+  Empirical Software Engineering 29~(5) (2024) 126.
+\newblock \href {https://doi.org/10.1007/s10664-024-10507-y}
+  {\path{doi:10.1007/s10664-024-10507-y}}.
+
+\bibitem{lamkanfi2013}
+A.~Lamkanfi, J.~Perez, S.~Demeyer, The {Eclipse} and {Mozilla} defect tracking
+  dataset: A genuine dataset for mining bug information, in: 2013 10th Working
+  Conference on Mining Software Repositories (MSR), 2013, pp. 203--206.
+\newblock \href {https://doi.org/10.1109/MSR.2013.6624028}
+  {\path{doi:10.1109/MSR.2013.6624028}}.
+
+\bibitem{acharya2025}
+J.~Acharya, G.~Ginde, {BugsRepo}: A comprehensive curated dataset of bug
+  reports, comments and contributors information from {Bugzilla}, in: Proc.
+  29th Int. Conf. Evaluation and Assessment in Software Engineering (EASE),
+  2025.
+\newblock \href {https://doi.org/10.48550/arXiv.2504.18806}
+  {\path{doi:10.48550/arXiv.2504.18806}}.
+
+\bibitem{frank2001}
+E.~Frank, M.~Hall, A simple approach to ordinal classification, in: Lecture
+  Notes in Computer Science, 2001, pp. 145--156.
+\newblock \href {https://doi.org/10.1007/3-540-44795-4_13}
+  {\path{doi:10.1007/3-540-44795-4_13}}.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa, G.~Varoquaux, A.~Gramfort, V.~Michel, B.~Thirion, O.~Grisel,
+  M.~Blondel, P.~Prettenhofer, R.~Weiss, V.~Dubourg, J.~Vanderplas, A.~Passos,
+  D.~Cournapeau, M.~Brucher, M.~Perrot, {\'E}.~Duchesnay, Scikit-learn: Machine
+  learning in {Python}, Journal of Machine Learning Research 12 (2011)
+  2825--2830.
+
+\bibitem{cohen1968}
+J.~Cohen, Weighted kappa: Nominal scale agreement provision for scaled
+  disagreement or partial credit., Psychological Bulletin 70~(4) (1968)
+  213--220.
+\newblock \href {https://doi.org/10.1037/h0026256}
+  {\path{doi:10.1037/h0026256}}.
+
+\bibitem{qwen25}
+{Qwen Team}, {Qwen2.5} technical report, arXiv:2412.15115 (2024).
+\newblock \href {https://doi.org/10.48550/arXiv.2412.15115}
+  {\path{doi:10.48550/arXiv.2412.15115}}.
+
+\bibitem{hu2022lora}
+E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen,
+  {LoRA}: Low-rank adaptation of large language models, in: Proc. Int. Conf.
+  Learning Representations (ICLR), 2022.
+\newblock \href {https://doi.org/10.48550/arXiv.2106.09685}
+  {\path{doi:10.48550/arXiv.2106.09685}}.
+
+\bibitem{wilcoxon1945}
+F.~Wilcoxon, Individual comparisons by ranking methods, Biometrics Bulletin
+  1~(6) (1945) 80.
+\newblock \href {https://doi.org/10.2307/3001968} {\path{doi:10.2307/3001968}}.
+
+\bibitem{holm1979}
+S.~Holm, A simple sequentially rejective multiple test procedure, Scandinavian
+  Journal of Statistics 6~(2) (1979) 65--70.
+
+\bibitem{tian2016}
+Y.~Tian, N.~Ali, D.~Lo, A.~E. Hassan, On the unreliability of bug severity
+  data, Empirical Software Engineering 21~(6) (2015) 2298--2323.
+\newblock \href {https://doi.org/10.1007/s10664-015-9409-1}
+  {\path{doi:10.1007/s10664-015-9409-1}}.
+
+\end{thebibliography}
