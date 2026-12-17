@@ -344,6 +344,7 @@ PostgreSQL, use `pg_dump`.
 
 | Problem | What to do |
 |---|---|
+| The page stays blank (Windows) | you have an older copy: download the current ZIP and extract it over the old folder (fixed in December 2026), then press Ctrl+F5 |
 | "Python 3.12 or newer is needed" | install Python 3.12+ with "Add python.exe to PATH" ticked, then run the start file again |
 | The first run stopped while installing | check the internet connection; delete the `.venv` folder and run the start file again |
 | "address already in use" / the page does not open | another program uses port 8000: start with another port (`set PORT=8080` before `run_windows.bat`, or `PORT=8080 ./start.sh`) |
