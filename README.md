@@ -37,6 +37,18 @@ so Node is not needed to run the system. To change the front end: `cd app/fronte
 (port 5173, forwards `/api` to port 8000), then `npm run build`. Design: `docs/DESIGN.md`. Quality measurements:
 `docs/QUALITY.md`. API documentation: http://localhost:8000/docs while the server runs.
 
+## Documentation
+
+| File | For |
+|---|---|
+| `docs/USER_MANUAL.md` | reporters, triagers and admins: every page, with screenshots |
+| `docs/DESIGN.md` | requirements, use cases, architecture, database, API overview, lifecycles, deployment (with diagrams) |
+| `docs/API.md` | every endpoint (generated from the code by `scripts/make_docs.py`; `--check` verifies it is current) |
+| `docs/QUALITY.md` | measured performance and the security checks |
+| `docs/diagrams/` | Mermaid sources with PNG and SVG renderings (`scripts/render_diagrams.sh`) |
+| `docs/screens/` | screenshots (`scripts/take_screenshots.py` retakes them from a fresh demo) |
+| `results/FINDINGS.md` | the research results, generated from `results/*/summary.json` |
+
 ## Reproduce the experiments
 
 ```bash

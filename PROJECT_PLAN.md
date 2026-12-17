@@ -41,9 +41,9 @@ System design and build
 Quality and delivery
 17. Tests: unit, API, end-to-end UI, model (leakage and reproducibility) - done
 18. Performance and security checks - done
-19. Packaging: Docker Compose and a one-click Windows start
+19. Packaging: Docker Compose and a one-click Windows start - done
 20. You: install and run it on your laptop; report problems
-21. User manual, API documentation, architecture and ER diagrams, screenshots
+21. User manual, API documentation, architecture and ER diagrams, screenshots - done
 22. You: send the 8th-semester report template (or 7TH_SEM.docx)
 23. Project report in the college format
 24. You: guide review; certificates, acknowledgements, signatures

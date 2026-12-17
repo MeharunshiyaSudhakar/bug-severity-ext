@@ -63,8 +63,8 @@ curl -s -X POST http://localhost:8000/api/imports/csv -H "$AUTH" -F project_id=1
 | GET | `/api/drift/snapshots` | triager or admin | Stored drift snapshots. |
 | GET | `/api/dashboard` | triager or admin | Figures for the dashboard: volumes by source, severity mix, model-triager agreement, second-look flag precision, time to triage, components, triagers. |
 | GET | `/api/settings` | admin | All settings with their values, defaults and descriptions. |
-| PUT | `/api/settings/{key}` | admin | Change one setting (validated against its type and range). |
-| GET | `/api/audit` | admin | The audit log with filters (action, user, date) and paging. |
+| PUT | `/api/settings/{key}` | admin | Change one setting. The value must have the setting's type and not be negative; drift_period is month or quarter. |
+| GET | `/api/audit` | admin | The audit log, newest first, with filters (action, user) and paging. |
 | GET | `/api/health` | anyone | Liveness check for monitoring and the container health check. |
 
 ## Sign-in
@@ -565,7 +565,7 @@ Responses: 200.
 
 Who: admin.
 
-Change one setting (validated against its type and range).
+Change one setting. The value must have the setting's type and not be negative; drift_period is month or quarter.
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|---|---|
@@ -583,7 +583,7 @@ Responses: 200.
 
 Who: admin.
 
-The audit log with filters (action, user, date) and paging.
+The audit log, newest first, with filters (action, user) and paging.
 
 | Parameter | In | Type | Required | Notes |
 |---|---|---|---|---|

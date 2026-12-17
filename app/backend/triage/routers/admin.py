@@ -24,7 +24,7 @@ def get_settings(db: Session = Depends(get_db), _=Depends(require("admin"))):
 
 @router.put("/settings/{key}")
 def put_setting(key: str, body: SettingIn, db: Session = Depends(get_db), admin: User = Depends(require("admin"))):
-    """Change one setting (validated against its type and range)."""
+    """Change one setting. The value must have the setting's type and not be negative; drift_period is month or quarter."""
     try:
         old = S.get(db, key)
         v = S.put(db, key, body.value)
@@ -39,7 +39,7 @@ def put_setting(key: str, body: SettingIn, db: Session = Depends(get_db), admin:
 @router.get("/audit")
 def audit_log(action: str | None = None, user_id: int | None = None, page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=500),
               db: Session = Depends(get_db), _=Depends(require("admin"))):
-    """The audit log with filters (action, user, date) and paging."""
+    """The audit log, newest first, with filters (action, user) and paging."""
     stmt = select(AuditLog)
     if action:
         stmt = stmt.where(AuditLog.action == action)

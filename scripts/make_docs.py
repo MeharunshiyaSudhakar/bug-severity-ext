@@ -61,11 +61,11 @@ def schema_fields(spec: dict, ref: str) -> list[tuple[str, str, bool, str]]:
     return out
 
 
-def main():
+def main(out_root: Path = ROOT):
     app = create_app(serve_frontend=False)
     spec = app.openapi()
-    (ROOT / "docs" / "api").mkdir(parents=True, exist_ok=True)
-    (ROOT / "docs" / "api" / "openapi.json").write_text(json.dumps(spec, indent=1) + "\n")
+    (out_root / "docs" / "api").mkdir(parents=True, exist_ok=True)
+    (out_root / "docs" / "api" / "openapi.json").write_text(json.dumps(spec, indent=1) + "\n")
 
     # the routers' own routes (FastAPI 0.16x keeps included routers as wrappers in app.routes)
     from triage.routers import admin, auth, dashboard, drift, imports, models_admin, predict, projects, reports, triage, users
@@ -134,7 +134,7 @@ def main():
                         lines.append("")
                 codes = ", ".join(k for k in op.get("responses", {}) if k != "422")
                 lines += [f"Responses: {codes}.", ""]
-    (ROOT / "docs" / "API.md").write_text("\n".join(lines))
+    (out_root / "docs" / "API.md").write_text("\n".join(lines))
 
     # ER diagram from the tables
     er = ["erDiagram"]
@@ -151,10 +151,10 @@ def main():
             key = "PK" if c.primary_key else "FK" if c.foreign_keys else "UK" if c.name in uniques else ""
             er.append(f"    {typ} {c.name}{(' ' + key) if key else ''}")
         er.append("  }")
-    (ROOT / "docs" / "diagrams").mkdir(parents=True, exist_ok=True)
-    (ROOT / "docs" / "diagrams" / "er.mmd").write_text("\n".join(er) + "\n")
-    design = ROOT / "docs" / "DESIGN.md"
-    s = design.read_text()
+    (out_root / "docs" / "diagrams").mkdir(parents=True, exist_ok=True)
+    (out_root / "docs" / "diagrams" / "er.mmd").write_text("\n".join(er) + "\n")
+    design = out_root / "docs" / "DESIGN.md"
+    s = (ROOT / "docs" / "DESIGN.md").read_text()
     a, b = "<!-- ER:start -->", "<!-- ER:end -->"
     if a in s and b in s:
         s = s[:s.index(a) + len(a)] + "\n```mermaid\n" + "\n".join(er) + "\n```\n" + s[s.index(b):]
@@ -163,5 +163,18 @@ def main():
     print(f"{n} endpoints, {len(Base.metadata.sorted_tables)} tables -> docs/API.md, docs/api/openapi.json, docs/diagrams/er.mmd")
 
 
+def check() -> list[str]:
+    """Names of generated files that differ from what the code generates now (empty = up to date)."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        main(Path(t))
+        return [f for f in ("docs/API.md", "docs/api/openapi.json", "docs/diagrams/er.mmd", "docs/DESIGN.md")
+                if (Path(t) / f).read_text() != (ROOT / f).read_text()]
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        stale = check()
+        print("up to date" if not stale else "out of date: " + ", ".join(stale))
+        sys.exit(1 if stale else 0)
     main()

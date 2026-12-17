@@ -105,3 +105,10 @@ def _check_gaps(TestClient, create_app):
         assert v["unit"] == "month" and v["labels"][:3] == ["2020-01-01", "2020-02-01", "2020-03-01"]
         assert sum(v["series"]["csv"]) == 3 and v["series"]["csv"][1] == 0
         assert v["gaps"] == [{"index": 3, "from": "2020-04-01", "to": "2021-05-01", "periods": 14}] and v["labels"][-1] == "2021-06-01"
+
+
+def test_generated_docs_are_current():
+    """docs/API.md, openapi.json, the ER diagram and its copy in DESIGN.md match the code (run scripts/make_docs.py)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import make_docs
+    assert make_docs.check() == []
