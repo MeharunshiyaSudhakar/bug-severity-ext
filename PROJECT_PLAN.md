@@ -54,7 +54,7 @@ Quality and delivery
 ### Part B: Journal paper (IEEE Access; draft in paper/ieee_access)
 
 1. [done] You: confirm the main contribution (chosen: research + system; default was: when severity prediction helps, given that triagers keep the reporter's severity; flagging severities that will change; drift)
-2. [done] You: confirm the journal (chosen: IEEE Access; fallback JSS); author guidelines read
+2. [done] You: confirm the journal (IEEE Access dropped: APC too high; now Journal of Systems and Software, subscription route, no fee; draft in paper/jss)
 3. [done] Literature check for novelty: severity changes after filing, reassignment, drift in triage models, LLM severity prediction
 4. [done] Keep it separate from the EMSE paper: new research questions, data reuse stated, EMSE work cited
 5. [done] Freeze results from Part A steps 2-8, with the paired tests (plus results/paper_ieee, results/system_case)
