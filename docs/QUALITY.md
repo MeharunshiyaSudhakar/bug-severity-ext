@@ -1,34 +1,34 @@
 # Quality: performance and security
 
-Measured by `scripts/perf_security.py` on 2026-12-16 (2 CPUs, Python 3.13.18, scikit-learn 1.9.1). Raw numbers: `results/quality/perf_security.json`. The server ran with one worker on SQLite, loaded with the 5,000-report MSR history replay.
+Measured by `scripts/perf_security.py` on 2026-12-17 (2 CPUs, Python 3.13.18, scikit-learn 1.9.1). Raw numbers: `results/quality/perf_security.json`. The server ran with one worker on SQLite, loaded with the 5,000-report MSR history replay.
 
 ## Model
 
-- Model file 6.3 MB, loads in 0.71 s.
-- One prediction with its explanation and similar reports: median 9.62 ms, 95th percentile 12.68 ms.
-- In batches (imports): 1.34 ms per report with explanations (5,000 reports in 6.7 s); 0.016 ms per report for the level alone (monitoring, retraining checks).
+- Model file 6.2 MB, loads in 0.51 s.
+- One prediction with its explanation and similar reports: median 7.73 ms, 95th percentile 9.07 ms.
+- In batches (imports): 0.9 ms per report with explanations (5,000 reports in 4.49 s); 0.012 ms per report for the level alone (monitoring, retraining checks).
 
 ## Server
 
-- Starts in 2.1 s; memory 231.2 MB after start, 545.3 MB after the tests.
-- Replaying 5,000 reports (import, predict, record decisions): 10.8 s.
+- Starts in 2.1 s; memory 230.9 MB after start, 544.0 MB after the tests.
+- Replaying 5,000 reports (import, predict, record decisions): 7.7 s.
 
 | Request | n | median ms | 95th pct ms | max ms |
 |---|---|---|---|---|
-| Predict (one user) | 300 | 12.19 | 16.76 | 26.47 |
-| Submit a report | 100 | 26.26 | 32.6 | 59.69 |
-| Triage queue | 50 | 33.82 | 40.45 | 48.86 |
-| Search reports | 50 | 21.24 | 26.12 | 28.16 |
-| Open a report | 50 | 5.09 | 7.0 | 9.51 |
-| Dashboard (5,000 reports) | 15 | 528.69 | 584.71 | 599.18 |
-| Drift monitor (5,000 reports) | 10 | 596.07 | 664.05 | 664.05 |
+| Predict (one user) | 300 | 7.89 | 10.74 | 16.24 |
+| Submit a report | 100 | 16.37 | 22.64 | 58.0 |
+| Triage queue | 50 | 24.41 | 28.48 | 41.16 |
+| Search reports | 50 | 15.44 | 17.49 | 37.91 |
+| Open a report | 50 | 2.69 | 3.91 | 5.08 |
+| Dashboard (5,000 reports) | 15 | 375.72 | 427.58 | 433.22 |
+| Drift monitor (5,000 reports) | 10 | 474.79 | 518.64 | 518.64 |
 
 | Concurrent predictions | requests/s | median ms | 95th pct ms | errors |
 |---|---|---|---|---|
-| 4 users at once | 107.9 | 35.48 | 50.33 | 0 |
-| 8 users at once | 99.6 | 79.42 | 105.84 | 0 |
+| 4 users at once | 169.0 | 22.09 | 31.78 | 0 |
+| 8 users at once | 157.1 | 50.12 | 71.9 | 0 |
 
-- CSV import of 9,998 reports (1.24 MB): 16.7 s, 600.4 reports/s, each predicted and stored.
+- CSV import of 9,998 reports (1.24 MB): 11.7 s, 852.4 reports/s, each predicted and stored.
 - Importing the same file again: 0 new, 9,998 skipped as duplicates, in 0.1 s.
 
 ## Security checks
