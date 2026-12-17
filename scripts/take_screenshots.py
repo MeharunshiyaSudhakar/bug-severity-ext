@@ -30,7 +30,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chrome", default=shutil.which("google-chrome") or shutil.which("chromium") or "")
     ap.add_argument("--skip-retrain", action="store_true")
+    ap.add_argument("--scale", type=float, default=1.25, help="device pixel ratio (2.6 for print-quality figures)")
+    ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
+    out = Path(a.out)
     from playwright.sync_api import sync_playwright
 
     tmp = Path(tempfile.mkdtemp(prefix="triage-shots-"))
@@ -62,16 +65,16 @@ def main():
                 time.sleep(5)
             print("retraining finished in", round(time.time() - t0), "s:", [(v["name"], v["status"], v.get("notes")) for v in vs][:2])
 
-        OUT.mkdir(parents=True, exist_ok=True)
+        out.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=a.chrome or None, args=["--no-sandbox"])
-            pg = b.new_page(viewport={"width": 1280, "height": 820}, device_scale_factor=1.25)
+            pg = b.new_page(viewport={"width": 1280, "height": 820}, device_scale_factor=a.scale)
             errors = []
             pg.on("pageerror", lambda e: errors.append(str(e)))
 
             def shot(name, full=False):
                 pg.wait_for_timeout(900)
-                pg.screenshot(path=str(OUT / f"{name}.png"), full_page=full)
+                pg.screenshot(path=str(out / f"{name}.png"), full_page=full)
                 print("  ", name)
 
             def sign_in(email):
@@ -85,7 +88,7 @@ def main():
             def sign_out():
                 pg.click("button:has-text('Sign out')"); pg.wait_for_selector("input[type=email]")
 
-            for f in OUT.glob("*.png"):
+            for f in out.glob("*.png"):
                 f.unlink()
             pg.goto(base + "/"); pg.wait_for_selector("input[type=email]"); shot("01_sign_in")
 
@@ -127,7 +130,7 @@ def main():
     finally:
         srv.terminate(); srv.wait(10)
         shutil.rmtree(tmp, ignore_errors=True)
-    print("screenshots in", OUT)
+    print("screenshots in", out)
 
 
 if __name__ == "__main__":

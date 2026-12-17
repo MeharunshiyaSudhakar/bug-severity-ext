@@ -148,8 +148,8 @@ Fig.~\ref{fig:arch} shows the architecture. A React client in the browser talks 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.82\textwidth]{figs/fig_arch.pdf}
-\caption{Architecture of the triage system.}
+\includegraphics[width=0.82\textwidth]{figs/Figure_1.pdf}
+\caption{Architecture of the triage system. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:arch}
 \end{figure}
 
@@ -157,8 +157,8 @@ Fig.~\ref{fig:loop} shows how a report moves through the system. The active mode
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\textwidth]{figs/fig_loop.pdf}
-\caption{Workflow. A retrained model stays a candidate until it passes the hold-out check and an administrator activates it.}
+\includegraphics[width=0.92\textwidth]{figs/Figure_2.pdf}
+\caption{Workflow. A retrained model stays a candidate until it passes the hold-out check and an administrator activates it. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:loop}
 \end{figure}
 
@@ -167,7 +167,7 @@ The active model is an oUc model with a few additions. The confidence of a predi
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.5\textwidth]{figs/screen_decide.png}
+\includegraphics[width=0.5\textwidth]{figs/Figure_4.png}
 \caption{Decision panel of the triage queue: predicted level and confidence, how often such predictions were right, a second-look note on the filed severity, and key words (similar reports follow below the visible part).}
 \label{fig:screens}
 \end{figure}
@@ -180,8 +180,8 @@ Retraining runs as a background task (Fig.~\ref{fig:retrain}). The training data
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/fig_retrain.pdf}
-\caption{Retraining with a time-based hold-out check. The challenger never sees the hold-out.}
+\includegraphics[width=\textwidth]{figs/Figure_3.pdf}
+\caption{Retraining with a time-based hold-out check. The challenger never sees the hold-out. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:retrain}
 \end{figure}
 
@@ -220,8 +220,8 @@ Table~\ref{tab:rq1} and Fig.~\ref{fig:rq1} compare the predictors. When a severi
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/fig_rq1_where_text_helps.png}
-\caption{RQ1: Macro-F1 against the final severity for the filed level, the oUc text model and both combined, on (a) all MSR 2013 test reports and on BugsRepo test reports (b) with and (c) without a filed severity. Where none was filed, the filed level counts as medium.}
+\includegraphics[width=\textwidth]{figs/Figure_5.pdf}
+\caption{RQ1: Macro-F1 against the final severity for the filed level, the oUc text model and both combined, on (a) all MSR 2013 test reports and on BugsRepo test reports (b) with and (c) without a filed severity. Where none was filed, the filed level counts as medium. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:rq1}
 \end{figure}
 
@@ -236,8 +236,8 @@ Both trackers drift (Fig.~\ref{fig:rq2}c,d). In MSR 2013 the quarterly share of 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/fig_rq2_drift.png}
-\caption{RQ2: (a, b) Macro-F1 per quarter for the four update strategies; (c, d) share of high-severity reports and OOV rate of the static model per quarter. In the first quarter the static, recalibrated and expanding models coincide. One BugsRepo quarter with fewer than 200 reports was skipped.}
+\includegraphics[width=\textwidth]{figs/Figure_6.pdf}
+\caption{RQ2: (a, b) Macro-F1 per quarter for the four update strategies; (c, d) share of high-severity reports and OOV rate of the static model per quarter. In the first quarter the static, recalibrated and expanding models coincide. One BugsRepo quarter with fewer than 200 reports was skipped. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:rq2}
 \end{figure}
 
@@ -283,8 +283,8 @@ Retraining recovers what the static model loses (Table~\ref{tab:rq2}, Fig.~\ref{
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.6\textwidth]{figs/fig_rq3_llm.png}
-\caption{RQ3: Macro-F1 difference from oUc with paired-bootstrap 95\% CIs. Prompted models and nUr were scored on a 2,000-report test sample, LoRA models on the full BugsRepo test split (14,321 reports). ``cal.'' marks per-class biases tuned on validation data.}
+\includegraphics[width=0.6\textwidth]{figs/Figure_7.pdf}
+\caption{RQ3: Macro-F1 difference from oUc with paired-bootstrap 95\% CIs. Prompted models and nUr were scored on a 2,000-report test sample, LoRA models on the full BugsRepo test split (14,321 reports). ``cal.'' marks per-class biases tuned on validation data. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:rq3}
 \end{figure}
 
@@ -328,8 +328,8 @@ Fine-tuning closed the gap but did not open a new one. On the full test split th
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/fig_rq4_monitor.png}
-\caption{RQ4: The drift monitor during a replay of 5,000 MSR 2013 test-period reports through the shipped model. (a) Monthly Macro-F1 with bootstrap 95\% CIs and agreement with the recorded decisions; (b) share of high-severity decisions and OOV rate. Baselines are the first three months; crosses mark accuracy alerts (Macro-F1 below the alert line with the whole CI below the baseline) and vocabulary alerts. Shaded: the 91-day hold-out used by the retraining check.}
+\includegraphics[width=\textwidth]{figs/Figure_8.pdf}
+\caption{RQ4: The drift monitor during a replay of 5,000 MSR 2013 test-period reports through the shipped model. (a) Monthly Macro-F1 with bootstrap 95\% CIs and agreement with the recorded decisions; (b) share of high-severity decisions and OOV rate. Baselines are the first three months; crosses mark accuracy alerts (Macro-F1 below the alert line with the whole CI below the baseline) and vocabulary alerts. Shaded: the 91-day hold-out used by the retraining check. Drawn with code written with the help of an AI assistant (Claude).}
 \label{fig:rq4}
 \end{figure}
 
@@ -410,7 +410,7 @@ Severity studies should say whether a filed severity is available and report res
 A severity predictor is most useful where the triager has the least information, on reports filed without a severity. On those reports it beats the obvious default but leaves plenty of room for improvement, whereas on reports with a filed severity the reporter's choice is hard to beat. Trackers drift, and retraining before each period on all history is a reliable and cheap remedy; small LLMs did not change this. We built these findings into an open triage system whose drift monitor and hold-out-checked retraining caught and corrected drift in a replay of real history. Next, we plan to run the system with triagers on a live tracker, to study reports filed without a severity in more depth, and to test larger LLMs under the same protocol.
 
 \section*{Data availability}
-The code of the system and of the study, all result files and the scripts that produced them, including the script that redraws every figure, are in the project repository, which will be made public on acceptance. Both datasets are public~\cite{lamkanfi2013,acharya2025}.
+The code of the system and of the study, all result files and the scripts that produced them, including the script that redraws every figure, are available in the project repository at \url{https://github.com/MeharunshiyaSudhakar/bug-severity-ext}. Both datasets are public~\cite{lamkanfi2013,acharya2025}.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Meharunshiya S:} Conceptualization, Methodology, Software, Investigation, Formal analysis, Writing -- original draft. \textbf{Mohamed Abyaz M:} Data curation, Validation, Software, Writing -- review \& editing. \textbf{Pravin K S:} Data curation, Validation, Software, Writing -- review \& editing. \textbf{P. A. Selvaraj:} Supervision, Writing -- review \& editing.
@@ -422,7 +422,7 @@ The authors declare that they have no known competing financial interests or per
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
-During the preparation of this work the authors used Claude (Anthropic) to help draft and edit the text, write analysis and figure code, and develop parts of the system's code. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
+During the preparation of this work the authors used Claude (Anthropic) to help draft and edit the text, to write analysis code and the code that draws Figures 1--3 and 5--8, and to develop parts of the system's code. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}

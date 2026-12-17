@@ -67,7 +67,7 @@ out.append("""@article{holm1979,
 @misc{leakfree2026,
   author = {{Meharunshiya S} and {Mohamed Abyaz M} and {Pravin K S} and P. A. Selvaraj},
   title = {Leak-free evaluation of ordinal bug severity prediction: Random splits, uncalibrated baselines and the limited gains of transformers},
-  howpublished = {submitted for publication},
+  howpublished = {unpublished results},
   year = {2026}
 }
 """)

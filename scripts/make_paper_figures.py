@@ -21,10 +21,11 @@ import matplotlib.dates as mdates
 
 ROOT = Path(__file__).resolve().parents[1]
 R = ROOT / "results"
+EXT = "png"
 plt.rcParams.update({"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 7, "ytick.labelsize": 7,
                      "legend.fontsize": 7, "legend.frameon": False, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.titleweight": "normal", "axes.titlelocation": "left", "xtick.direction": "out",
-                     "ytick.direction": "out", "savefig.dpi": 400, "savefig.bbox": "tight"})
+                     "ytick.direction": "out", "savefig.dpi": 400, "savefig.bbox": "tight", "pdf.fonttype": 42})
 
 
 def letter(ax, s, dx=-0.17, dy=1.02):
@@ -49,7 +50,7 @@ def fig_rq1(out):
         ax.text(0.04, 1.0, note, transform=ax.transAxes, ha="left", va="top", fontsize=7, color="#6B6B6B")
         letter(ax, "abc"[i], dx=-0.22 if i == 0 else -0.08)
     axes[0].set_ylabel("Macro-F1 (final severity)")
-    fig.tight_layout(w_pad=0.8); fig.savefig(out / "fig_rq1_where_text_helps.png"); plt.close(fig)
+    fig.tight_layout(w_pad=0.8); fig.savefig(out / f"fig_rq1_where_text_helps.{EXT}"); plt.close(fig)
 
 
 def fig_rq2(out):
@@ -84,7 +85,7 @@ def fig_rq2(out):
     axes[0, 0].legend(loc="upper left", handlelength=2.2)
     axes[1, 0].text(0.98, 0.97, "high final severity (solid)\nunknown words, OOV (dashed)", transform=axes[1, 0].transAxes,
                     ha="right", va="top", fontsize=7, color="#444444")
-    fig.tight_layout(h_pad=0.6, w_pad=1.0); fig.savefig(out / "fig_rq2_drift.png"); plt.close(fig)
+    fig.tight_layout(h_pad=0.6, w_pad=1.0); fig.savefig(out / f"fig_rq2_drift.{EXT}"); plt.close(fig)
 
 
 def fig_rq3(out):
@@ -112,7 +113,7 @@ def fig_rq3(out):
     ax.text(-0.355, 2.2, "Fine-tuned, full test set", fontsize=7, color="#6B6B6B", va="bottom")
     ax.axhline(3.2, color="#cccccc", lw=0.6); ax.set_title("Only fine-tuning matches oUc")
     ax.text(0.02, 0.03, "\u2192 higher = better", transform=ax.transAxes, fontsize=8, color="#6B6B6B")
-    fig.tight_layout(); fig.savefig(out / "fig_rq3_llm.png"); plt.close(fig)
+    fig.tight_layout(); fig.savefig(out / f"fig_rq3_llm.{EXT}"); plt.close(fig)
 
 
 def fig_rq4(out):
@@ -149,12 +150,15 @@ def fig_rq4(out):
     a2.set_title("Decided label mix and vocabulary (dotted: baseline, first 3 months)"); letter(a2, "b", dx=-0.07)
     a2.xaxis.set_major_locator(mdates.MonthLocator(bymonth=[1, 4, 7, 10])); a2.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%Y"))
     a2.set_xlim(pd.Timestamp("2011-01-15"), pd.Timestamp("2013-03-15"))
-    fig.tight_layout(h_pad=0.5); fig.savefig(out / "fig_rq4_monitor.png"); plt.close(fig)
+    fig.tight_layout(h_pad=0.5); fig.savefig(out / f"fig_rq4_monitor.{EXT}"); plt.close(fig)
 
 
 def main():
+    global EXT
     ap = argparse.ArgumentParser(); ap.add_argument("--out", default=str(ROOT / "paper/ieee_access/figs"))
-    out = Path(ap.parse_args().out); out.mkdir(parents=True, exist_ok=True)
+    ap.add_argument("--ext", default="png", choices=["png", "pdf"], help="pdf gives vector figures for the journal")
+    a = ap.parse_args(); EXT = a.ext
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     for f in (fig_rq1, fig_rq2, fig_rq3, fig_rq4):
         f(out); print("wrote", f.__name__)
 
