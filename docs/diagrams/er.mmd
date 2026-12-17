@@ -1,0 +1,116 @@
+erDiagram
+  MODEL_VERSIONS ||--o{ DRIFT_SNAPSHOTS : "model_version_id"
+  MODEL_VERSIONS ||--o{ PREDICTIONS : "model_version_id"
+  PROJECTS ||--o{ IMPORT_JOBS : "project_id"
+  PROJECTS ||--o{ REPORTS : "project_id"
+  REPORTS ||--o{ DECISIONS : "report_id"
+  REPORTS ||--o{ PREDICTIONS : "report_id"
+  USERS ||--o{ AUDIT_LOG : "user_id"
+  USERS ||--o{ DECISIONS : "triager_id"
+  USERS ||--o{ IMPORT_JOBS : "created_by"
+  USERS ||--o{ MODEL_VERSIONS : "created_by"
+  USERS ||--o{ REPORTS : "created_by"
+  PROJECTS {
+    integer id PK
+    string key UK
+    string name
+    string tracker
+    json source_config
+    datetime created_at
+  }
+  SETTINGS {
+    string key PK
+    json value
+    datetime updated_at
+  }
+  USERS {
+    integer id PK
+    string email UK
+    string name
+    string password_hash
+    string role
+    boolean is_active
+    datetime created_at
+  }
+  AUDIT_LOG {
+    integer id PK
+    integer user_id FK
+    string action
+    string entity
+    integer entity_id
+    json details
+    datetime at
+  }
+  IMPORT_JOBS {
+    integer id PK
+    integer project_id FK
+    string kind
+    json params
+    string status
+    integer n_imported
+    integer n_skipped
+    text error
+    integer created_by FK
+    datetime started_at
+    datetime finished_at
+  }
+  MODEL_VERSIONS {
+    integer id PK
+    string name UK
+    string file
+    string dataset
+    json metrics
+    boolean is_active
+    datetime created_at
+    string status
+    json holdout_check
+    text notes
+    datetime activated_at
+    integer created_by FK
+  }
+  REPORTS {
+    integer id PK
+    integer project_id FK
+    string external_id
+    string title
+    text description
+    string component
+    string reporter_severity
+    string source
+    string status
+    integer created_by FK
+    datetime filed_at
+    datetime created_at
+  }
+  DECISIONS {
+    integer id PK
+    integer report_id FK
+    integer triager_id FK
+    integer level
+    boolean agreed_with_model
+    string comment
+    datetime created_at
+  }
+  DRIFT_SNAPSHOTS {
+    integer id PK
+    integer model_version_id FK
+    date period_start
+    date period_end
+    integer n
+    float agreement
+    float macro_f1
+    float oov
+    datetime created_at
+  }
+  PREDICTIONS {
+    integer id PK
+    integer report_id FK
+    integer model_version_id FK
+    integer level
+    string confidence
+    float reliability
+    boolean second_look
+    json scores
+    json explanation
+    datetime created_at
+  }

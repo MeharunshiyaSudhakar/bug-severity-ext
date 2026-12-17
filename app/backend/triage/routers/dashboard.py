@@ -21,6 +21,7 @@ def _num(x):
 
 @router.get("/dashboard")
 def dashboard(project_id: int | None = None, db: Session = Depends(get_db), _=Depends(require("triager"))):
+    """Figures for the dashboard: volumes by source, severity mix, model-triager agreement, second-look flag precision, time to triage, components, triagers."""
     stmt = select(Report).options(selectinload(Report.predictions).defer(Prediction.explanation).defer(Prediction.scores), selectinload(Report.decisions))
     if project_id:
         stmt = stmt.where(Report.project_id == project_id)
@@ -46,8 +47,22 @@ def dashboard(project_id: int | None = None, db: Session = Depends(get_db), _=De
     freq = "W" if span_days <= 26 * 7 else "M"
     per = df["filed"].dt.tz_convert(None).dt.to_period(freq)
     vol = df.groupby([per, "source"]).size().unstack(fill_value=0).sort_index()
-    volume = {"unit": "week" if freq == "W" else "month", "labels": [str(p.start_time.date()) for p in vol.index],
-              "series": {s: vol[s].astype(int).tolist() for s in vol.columns}}
+    full = pd.period_range(vol.index.min(), vol.index.max(), freq=freq)
+    vol = vol.reindex(full, fill_value=0)                       # periods without reports count as 0 ...
+    tot = vol.sum(axis=1).to_numpy()
+    labels, rows, gaps, i = [], [], [], 0
+    while i < len(full):                                        # ... but a long empty stretch becomes one marked break
+        j = i
+        while j < len(full) and tot[j] == 0:
+            j += 1
+        if j - i >= 6:
+            gaps.append({"index": len(labels), "from": str(full[i].start_time.date()), "to": str(full[j - 1].start_time.date()),
+                         "periods": int(j - i)})
+            labels.append(str(full[i].start_time.date())); rows.append([0] * len(vol.columns)); i = j
+            continue
+        labels.append(str(full[i].start_time.date())); rows.append(vol.iloc[i].astype(int).tolist()); i += 1
+    volume = {"unit": "week" if freq == "W" else "month", "labels": labels,
+              "series": {s: [r[k] for r in rows] for k, s in enumerate(vol.columns)}, "gaps": gaps}
     cm = np.zeros((3, 3), int)
     for a, b in zip(tri["pred"], tri["dec"]):
         cm[a, b] += 1

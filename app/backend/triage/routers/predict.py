@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api", tags=["model"])
 
 @router.post("/predict")
 def predict(body: PredictIn, db: Session = Depends(get_db), _=Depends(current_user)):
+    """Predict a report without storing it (try-out)."""
     try:
         r, mv = predictor.predict_text(db, body.title, body.description, body.component, body.reporter_severity)
     except RuntimeError as e:
@@ -22,6 +23,7 @@ def predict(body: PredictIn, db: Session = Depends(get_db), _=Depends(current_us
 
 @router.get("/model")
 def model_info(db: Session = Depends(get_db), _=Depends(current_user)):
+    """Metadata and test metrics of the active model."""
     mv = predictor.active_version(db)
     if mv is None:
         raise HTTPException(503, "no model available")
@@ -30,6 +32,7 @@ def model_info(db: Session = Depends(get_db), _=Depends(current_user)):
 
 @router.get("/research/drift")
 def drift(dataset: str = "bugsrepo", _=Depends(current_user)):
+    """Results of the drift study (pooled and per-quarter) for the research page."""
     p = settings.results / f"drift_{dataset}" / "summary.json"
     if not p.exists():
         raise HTTPException(404, f"no drift results for {dataset}")
@@ -46,6 +49,7 @@ def drift(dataset: str = "bugsrepo", _=Depends(current_user)):
 
 @router.get("/research/labels")
 def labels(dataset: str = "msr2013", _=Depends(current_user)):
+    """Results of the reporter-vs-final-severity study for the research page."""
     p = settings.results / f"labels_{dataset}" / "summary.json"
     if not p.exists():
         raise HTTPException(404, f"no label study for {dataset}")

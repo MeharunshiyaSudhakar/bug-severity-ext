@@ -1,0 +1,32 @@
+flowchart LR
+  R([Reporter])
+  T([Triager])
+  A([Admin])
+  subgraph GR["Reporter"]
+    direction TB
+    UC1[Sign in, change password]
+    UC2[Submit a report and<br/>see its prediction]
+    UC3[See own reports]
+  end
+  subgraph GT["Triager"]
+    direction TB
+    UC4[Work the triage queue:<br/>accept or change severity]
+    UC5[Import reports:<br/>CSV, Bugzilla, GitHub]
+    UC6[Browse and filter all reports]
+    UC7[Dashboard]
+    UC8[Drift monitor and alerts]
+    UC9[Research results]
+  end
+  subgraph GA["Admin"]
+    direction TB
+    UC10[Retrain, activate, reject,<br/>roll back model versions]
+    UC11[Manage users]
+    UC12[Manage projects and<br/>data sources]
+    UC13[Change settings]
+    UC14[Read the audit log]
+  end
+  R --- GR
+  T --- GT
+  A --- GA
+  T -. "is also a" .-> R
+  A -. "is also a" .-> T

@@ -1,0 +1,13 @@
+flowchart LR
+  subgraph L["Laptop: one-click start (run_windows.bat / start.sh)"]
+    V[".venv: Python 3.12+, pinned packages"] --> U1["uvicorn: API + built web app<br/>127.0.0.1:8000"]
+    U1 --> S1[("triage.db (SQLite)<br/>.secret_key")]
+  end
+  subgraph D["Server: Docker Compose"]
+    C1["container 'app'<br/>API + web app :8000<br/>non-root user, health check"] --> VOL[("volume triage-data<br/>SQLite, signing key, retrained models")]
+    C2["container 'app-pg' (profile postgres)<br/>:8001"] --> PG[("container 'db'<br/>PostgreSQL 16")]
+  end
+  B1[Browser] --> U1
+  B2[Browsers] --> C1
+  B2 --> C2
+  C1 -. "imports over HTTPS" .-> EXT[(Bugzilla, GitHub)]

@@ -112,7 +112,8 @@ def run(version_id: int, session_factory, user_id: int | None = None):
         joblib.dump(final, out / mv.file, compress=3)
         meta = {"name": mv.name, "data": (f"{settings.base_data.name} + " if use_base else "") + f"{int(is_app.sum())} triaged reports",
                 "trained_seconds": round(time.time() - t0, 1), "n_train_val": [len(tr), len(va)],
-                "period": [str(df.time.min().date()), str(df.time.max().date())], "data_report": rep,
+                "period": [str(df.time.min().date()), str(df.time.max().date())],
+                "train_end": str(df.time.max().date()), "data_report": rep,
                 "holdout_check": check, **final.info()}
         (out / mv.file).with_suffix(".json").write_text(json.dumps(meta, indent=1, default=str))
         mv.metrics, mv.holdout_check, mv.status = meta, check, "candidate"

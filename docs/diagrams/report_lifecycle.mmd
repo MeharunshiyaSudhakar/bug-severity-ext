@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor Rep as Reporter
+  participant UI as Web app
+  participant API as API server
+  participant M as Prediction service
+  participant DB as Database
+  actor Tri as Triager
+  actor Adm as Admin
+  Rep->>UI: fill in title, description, component, own severity
+  UI->>API: POST /api/reports
+  API->>DB: store report
+  API->>M: predict with the active model
+  M-->>API: level, confidence, words, similar reports, second-look flag
+  API->>DB: store prediction with the model version
+  API-->>UI: report and prediction
+  Tri->>UI: open the triage queue
+  UI->>API: GET /api/triage/queue
+  API->>DB: untriaged reports, high first, then flagged, then oldest
+  API-->>UI: queue
+  Tri->>UI: accept or change the severity
+  UI->>API: POST /api/reports/{id}/decision
+  API->>DB: store decision (agreed with model or not), audit log
+  Note over API,DB: decisions are the feedback for monitoring and retraining
+  Adm->>UI: drift monitor shows an alert, admin starts retraining
+  UI->>API: POST /api/models/retrain
+  API->>M: background: train challenger, check on newest quarter, refit
+  M->>DB: new candidate version with its hold-out check
+  Adm->>UI: activate the candidate (or reject, or roll back later)
+  UI->>API: POST /api/models/{id}/activate
+  API->>M: switch model, predict untriaged reports again

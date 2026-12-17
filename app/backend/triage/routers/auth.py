@@ -32,6 +32,7 @@ def _login(db: Session, email: str, password: str, client: str = "?") -> TokenOu
 
 @router.post("/login", response_model=TokenOut)
 def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    """Sign in with e-mail and password; returns a bearer token and the user. Repeated failures lock the account for a while (429)."""
     return _login(db, body.email, body.password, request.client.host if request.client else "?")
 
 
@@ -43,11 +44,13 @@ def token(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
+    """The signed-in user."""
     return user
 
 
 @router.post("/password", status_code=204)
 def change_password(body: PasswordChange, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Change your own password (needs the current one)."""
     if not verify_password(body.current, user.password_hash):
         raise HTTPException(400, "the current password is wrong")
     check_password_rules(body.new)

@@ -49,6 +49,7 @@ def store_reports(db: Session, project: Project, rows: list[dict], user: User, s
 
 @router.post("", response_model=ReportDetail, status_code=201)
 def submit(body: ReportIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Submit one report; it is predicted at once with the active model."""
     project = db.get(Project, body.project_id)
     if project is None:
         raise HTTPException(404, "no such project")
@@ -67,6 +68,7 @@ def list_reports(project_id: int | None = None, status: str | None = Query(None,
                  level: int | None = Query(None, ge=0, le=2), flagged: bool | None = None, q: str | None = None,
                  page: int = Query(1, ge=1), size: int = Query(25, ge=1, le=200),
                  db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """Reports with filters (project, status, predicted level, second-look flag, text) and paging. Reporters see only their own."""
     latest = select(Prediction.report_id, func.max(Prediction.id).label("pid")).group_by(Prediction.report_id).subquery()
     stmt = select(Report).outerjoin(latest, latest.c.report_id == Report.id).outerjoin(Prediction, Prediction.id == latest.c.pid)
     if user.role == "reporter":
@@ -90,6 +92,7 @@ def list_reports(project_id: int | None = None, status: str | None = Query(None,
 
 @router.get("/{report_id}", response_model=ReportDetail)
 def get_report(report_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    """One report with all its predictions and triager decisions."""
     r = db.get(Report, report_id)
     if r is None or (user.role == "reporter" and r.created_by != user.id):
         raise HTTPException(404, "no such report")

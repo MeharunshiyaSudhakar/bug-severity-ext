@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> training: admin starts retraining
+  training --> failed: error while training
+  training --> candidate: trained and checked on the newest quarter
+  candidate --> active: admin activates (passed the check,<br/>or "activate anyway")
+  candidate --> rejected: admin rejects
+  active --> retired: another version is activated
+  retired --> active: roll back / activate again
+  failed --> [*]
+  rejected --> [*]

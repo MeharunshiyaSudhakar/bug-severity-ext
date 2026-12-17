@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph L1["Presentation: browser"]
+    UI["React single-page app (built with Vite)<br/>Submit · Triage queue · Reports · Import · Dashboard · Models · Drift monitor · Research · Admin · Account"]
+  end
+  subgraph L2["Application: FastAPI server"]
+    direction LR
+    MW["Security middleware<br/>security headers, CSP,<br/>sign-in lock-out"]
+    AUTH["Authentication and roles<br/>JWT bearer tokens,<br/>PBKDF2 password hashes"]
+    RT["REST routers /api/...<br/>auth · users · projects · reports · triage<br/>imports · predict · research · models<br/>drift · dashboard · settings · audit"]
+    MW --> AUTH --> RT
+  end
+  subgraph L3["Services"]
+    direction LR
+    PRED["Prediction service<br/>TriageModel: oUc ordinal SVM,<br/>confidence, words, similar reports,<br/>second-look detector"]
+    IMP["Importers<br/>CSV · Bugzilla REST · GitHub REST"]
+    RET["Retraining<br/>background task, hold-out check"]
+    DRI["Drift monitor<br/>agreement, Macro-F1, unknown words"]
+    SET["Settings store"]
+    PRED ~~~ IMP ~~~ RET ~~~ DRI ~~~ SET
+  end
+  subgraph L4["Data"]
+    direction LR
+    DB[("Database<br/>SQLite or PostgreSQL")]
+    ART[("Model files<br/>artifacts/*.joblib")]
+    RES[("Study results<br/>results/*/summary.json")]
+    DB ~~~ ART ~~~ RES
+  end
+  EXT[("Bugzilla server<br/>GitHub API")]
+  L1 -- "HTTPS, JSON" --> L2
+  L2 --> L3
+  L3 --> L4
+  L3 -- "imports over HTTPS" --> EXT

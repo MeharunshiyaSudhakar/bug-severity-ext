@@ -17,11 +17,13 @@ def _out(db, p: Project) -> ProjectOut:
 
 @router.get("", response_model=list[ProjectOut])
 def list_projects(db: Session = Depends(get_db), _=Depends(current_user)):
+    """All projects with their data source settings."""
     return [_out(db, p) for p in db.scalars(select(Project).order_by(Project.id))]
 
 
 @router.post("", response_model=ProjectOut, status_code=201)
 def create_project(body: ProjectIn, db: Session = Depends(get_db), admin=Depends(require("admin"))):
+    """Create a project (a product of a tracker) and its data source."""
     if db.scalar(select(Project).where(func.lower(Project.key) == body.key.lower())):
         raise HTTPException(409, "a project with this key already exists")
     p = Project(**body.model_dump())
@@ -32,6 +34,7 @@ def create_project(body: ProjectIn, db: Session = Depends(get_db), admin=Depends
 
 @router.get("/{project_id}", response_model=ProjectOut)
 def get_project(project_id: int, db: Session = Depends(get_db), _=Depends(current_user)):
+    """One project."""
     p = db.get(Project, project_id)
     if p is None:
         raise HTTPException(404, "no such project")
@@ -40,6 +43,7 @@ def get_project(project_id: int, db: Session = Depends(get_db), _=Depends(curren
 
 @router.patch("/{project_id}", response_model=ProjectOut)
 def update_project(project_id: int, body: ProjectUpdate, db: Session = Depends(get_db), admin=Depends(require("admin"))):
+    """Change a project's name, tracker or data source settings."""
     p = db.get(Project, project_id)
     if p is None:
         raise HTTPException(404, "no such project")

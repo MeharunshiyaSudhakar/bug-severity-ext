@@ -1,0 +1,9 @@
+external_id,title,description,component,severity,created_at
+S-1001,Editor crashes when saving a file larger than 2 GB,"The application closes without a message and the unsaved changes are lost.",Editor,normal,2026-12-01T09:15:00Z
+S-1002,Typo in the About dialog,"""Copyrigth"" should be ""Copyright"".",UI,minor,2026-12-01T10:02:00Z
+S-1003,Search results are sometimes in the wrong order,"Sorting by date puts some December results before November ones.",Search,normal,2026-12-02T08:40:00Z
+S-1004,Data loss: bookmarks disappear after sync,"After signing in on a second computer all bookmarks were deleted on both.",Sync,major,2026-12-02T14:22:00Z
+S-1005,Toolbar icons are blurry on high-DPI screens,"Icons look scaled up on a 4K monitor at 200%.",UI,trivial,2026-12-03T11:05:00Z
+S-1006,Memory use grows until the browser hangs,"With 30 tabs open memory climbs to 12 GB over an hour and the window stops responding.",Performance,,2026-12-03T16:48:00Z
+S-1007,Password field accepts input but sign-in button stays disabled,"Happens only when the password is pasted from a password manager.",Accounts,normal,2026-12-04T07:30:00Z
+S-1008,Wrong tooltip text on the print button,"Tooltip says Save instead of Print.",UI,,2026-12-04T09:12:00Z

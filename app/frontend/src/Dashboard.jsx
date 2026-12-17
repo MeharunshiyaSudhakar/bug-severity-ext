@@ -5,7 +5,7 @@ const pct = (v) => (v === null || v === undefined ? "—" : `${(100 * v).toFixed
 const SRC_COLORS = { form: "#1b4f72", csv: "#2a7ab8", bugzilla: "#b5651d", github: "#4a4a4a", replay: "#8fa9bf" };
 const LV = ["low", "medium", "high"];
 
-function Bars({ labels, series, unit }) {
+function Bars({ labels, series, unit, gaps = [] }) {
   const W = 760, H = 220, L = 44, R = 10, T = 16, B = 30;
   const keys = Object.keys(series);
   const tot = labels.map((_, i) => keys.reduce((a, k) => a + series[k][i], 0));
@@ -15,17 +15,25 @@ function Bars({ labels, series, unit }) {
   const step = Math.pow(10, Math.floor(Math.log10(max))) / (max / Math.pow(10, Math.floor(Math.log10(max))) < 3 ? 2 : 1);
   const ticks = []; for (let v = 0; v <= max; v += step) ticks.push(v);
   const every = Math.max(1, Math.ceil(labels.length / 8));
+  const gapAt = Object.fromEntries(gaps.map((g) => [g.index, g]));
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={`Reports per ${unit}`}>
         {ticks.map((t) => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="grid" /><text x={L - 6} y={y(t) + 4} className="tick" textAnchor="end">{t}</text></g>)}
         {labels.map((l, i) => {
           let acc = 0;
+          const g = gapAt[i];
+          if (g) return (
+            <g key={l}>
+              <line x1={L + i * bw + bw / 2} x2={L + i * bw + bw / 2} y1={T} y2={H - B} className="gap" />
+              <text x={L + i * bw + bw / 2} y={H - B - 6} className="tick" textAnchor="middle">⋯</text>
+              <title>{`no reports from ${g.from.slice(0, 7)} to ${g.to.slice(0, 7)} (${g.periods} ${unit}s, not drawn)`}</title>
+            </g>);
           return (
             <g key={l}>
               {keys.map((k) => { const v = series[k][i]; const y0 = y(acc + v), h = y(acc) - y(acc + v); acc += v;
                 return v ? <rect key={k} x={L + i * bw + 1} y={y0} width={Math.max(1, bw - 2)} height={Math.max(0, h - (h > 3 ? 1 : 0))} rx="2" fill={SRC_COLORS[k] || "#999"}><title>{`${l} ${k}: ${v}`}</title></rect> : null; })}
-              {i % every === 0 && <text x={L + i * bw + bw / 2} y={H - 10} className="tick" textAnchor="middle">{l.slice(0, 7)}</text>}
+              {(i % every === 0 || gapAt[i - 1]) && <text x={L + i * bw + bw / 2} y={H - 10} className="tick" textAnchor="middle">{l.slice(0, 7)}</text>}
             </g>
           );
         })}
@@ -65,7 +73,8 @@ export default function Dashboard({ projects }) {
               <div><p className="big">{d.time_to_triage_hours.median === null ? "—" : `${d.time_to_triage_hours.median.toFixed(1)} h`}</p><p className="muted small">median time to triage{d.time_to_triage_hours.n ? ` · ${pct(d.time_to_triage_hours.within_24h)} within a day` : ""}{d.time_to_triage_hours.excluded_replay ? ` · replayed history not counted` : ""}</p></div>
             </div>
             <h3>Reports per {d.volume.unit}, by source</h3>
-            <Bars labels={d.volume.labels} series={d.volume.series} unit={d.volume.unit} />
+            <Bars labels={d.volume.labels} series={d.volume.series} unit={d.volume.unit} gaps={d.volume.gaps} />
+            {d.volume.gaps?.length > 0 && <p className="muted small">⋯ marks a stretch with no reports: {d.volume.gaps.map((g) => `${g.from.slice(0, 7)} to ${g.to.slice(0, 7)}`).join(", ")} ({d.volume.gaps.map((g) => g.periods).join(", ")} {d.volume.unit}s, not drawn).</p>}
           </section>
           <div className="grid">
             <section className="card">

@@ -39,6 +39,7 @@ def queue(project_id: int | None = None, limit: int | None = Query(None, ge=1, l
 
 @router.post("/reports/{report_id}/decision")
 def decide(report_id: int, body: DecisionIn, db: Session = Depends(get_db), user: User = Depends(require("triager"))):
+    """Record the triager's severity for a report (accept or change the model's); stored as feedback."""
     r = db.get(Report, report_id)
     if r is None:
         raise HTTPException(404, "no such report")
@@ -58,6 +59,7 @@ def decide(report_id: int, body: DecisionIn, db: Session = Depends(get_db), user
 
 @router.post("/reports/{report_id}/reopen")
 def reopen(report_id: int, db: Session = Depends(get_db), user: User = Depends(require("triager"))):
+    """Put a triaged report back in the queue."""
     r = db.get(Report, report_id)
     if r is None:
         raise HTTPException(404, "no such report")

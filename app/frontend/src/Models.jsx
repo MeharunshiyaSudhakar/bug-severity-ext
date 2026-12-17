@@ -19,6 +19,8 @@ function Check({ c }) {
   );
 }
 
+const prevDay = (d) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+
 export default function Models({ me, onChange }) {
   const [rows, setRows] = useState([]);
   const [sel, setSel] = useState(null);
@@ -55,7 +57,9 @@ export default function Models({ me, onChange }) {
             <tr key={r.id} onClick={() => api(`/api/models/${r.id}`).then(setSel)} className={sel?.id === r.id ? "sel" : ""}>
               <td><b>{r.name}</b></td>
               <td><span className={`status ${r.status}`}>{r.status}</span>{r.notes ? <div className="muted small">{r.notes}</div> : null}</td>
-              <td className="small">{r.dataset || "—"}{r.period ? <div className="muted">{r.period[0]} to {r.period[1]}</div> : null}</td>
+              <td className="small">{r.dataset || "—"}{r.period ? (r.test_period_start
+                ? <div className="muted">learned from {r.period[0]} to {prevDay(r.test_period_start)}<br />tested on {r.test_period_start} to {r.period[1]}</div>
+                : <div className="muted">{r.period[0]} to {r.period[1]}</div>) : null}</td>
               <td>{r.holdout_check ? <Check c={r.holdout_check} /> : r.test?.macro_f1 !== undefined ? <span className="small">test Macro-F1 <b>{f3(r.test.macro_f1)}</b></span> : "—"}</td>
               <td className="small">{when(r.created_at)}</td>
               <td className="small">{when(r.activated_at)}</td>

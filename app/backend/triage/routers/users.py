@@ -12,11 +12,13 @@ router = APIRouter(prefix="/api/users", tags=["users"])
 
 @router.get("", response_model=list[UserOut])
 def list_users(db: Session = Depends(get_db), _=Depends(require("admin"))):
+    """All users with their roles and active flag."""
     return db.scalars(select(User).order_by(User.id)).all()
 
 
 @router.post("", response_model=UserOut, status_code=201)
 def create_user(body: UserCreate, db: Session = Depends(get_db), admin=Depends(require("admin"))):
+    """Create a user with a role (reporter, triager, admin)."""
     if db.scalar(select(User).where(func.lower(User.email) == body.email.lower())):
         raise HTTPException(409, "a user with this e-mail already exists")
     check_password_rules(body.password)
@@ -28,6 +30,7 @@ def create_user(body: UserCreate, db: Session = Depends(get_db), admin=Depends(r
 
 @router.patch("/{user_id}", response_model=UserOut)
 def update_user(user_id: int, body: UserUpdate, db: Session = Depends(get_db), admin=Depends(require("admin"))):
+    """Change a user's name, role, active flag or password. Admins cannot demote or deactivate themselves."""
     u = db.get(User, user_id)
     if u is None:
         raise HTTPException(404, "no such user")

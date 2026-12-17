@@ -1,0 +1,13 @@
+flowchart TB
+  A["Triaged reports<br/>(label = latest triager decision)"] --> C
+  B["Base data: historic reports<br/>(if the setting allows)"] --> C
+  C["Clean, drop duplicate texts<br/>(before any split)"] --> D["Hold-out = triaged reports of the newest<br/>retrain_holdout_days (default 91 days)"]
+  D --> E["Challenger: train on everything before the hold-out<br/>temporal validation slice for C and thresholds<br/>leakage assertions"]
+  D --> F["Active model (champion)"]
+  E --> G{"challenger ≥<br/>champion − margin<br/>on the hold-out?"}
+  F --> G
+  G -- yes --> H["check passed"]
+  G -- no --> I["check not passed"]
+  H --> J["Refit on all data with the challenger's C<br/>save as a new candidate version"]
+  I --> J
+  J --> K["Admin decides on the Models page:<br/>activate · activate anyway · reject"]

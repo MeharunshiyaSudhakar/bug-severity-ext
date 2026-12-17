@@ -20,7 +20,7 @@ def version_out(mv: ModelVersion, full: bool = False) -> dict:
          "status": mv.status or ("active" if mv.is_active else "candidate"), "notes": mv.notes or "",
          "created_at": mv.created_at, "activated_at": mv.activated_at, "created_by": mv.created_by,
          "test": m.get("test"), "val_macro_f1": m.get("val_macro_f1"), "C": m.get("C"),
-         "period": m.get("period"), "trained_seconds": m.get("trained_seconds"),
+         "period": m.get("period"), "test_period_start": m.get("test_period_start"), "trained_seconds": m.get("trained_seconds"),
          "holdout_check": mv.holdout_check or m.get("holdout_check")}
     if full:
         d["metrics"] = m
@@ -54,11 +54,13 @@ def activate_version(db: Session, mv: ModelVersion, user: User, bg: BackgroundTa
 
 @router.get("")
 def list_versions(db: Session = Depends(get_db), _=Depends(require("triager"))):
+    """All model versions with status, training data and test or hold-out results."""
     return [version_out(v) for v in db.scalars(select(ModelVersion).order_by(ModelVersion.id.desc())).all()]
 
 
 @router.get("/{version_id}")
 def get_version(version_id: int, db: Session = Depends(get_db), _=Depends(require("triager"))):
+    """One model version with its full metrics."""
     mv = db.get(ModelVersion, version_id)
     if mv is None:
         raise HTTPException(404, "no such model version")
@@ -67,6 +69,7 @@ def get_version(version_id: int, db: Session = Depends(get_db), _=Depends(requir
 
 @router.post("/retrain", status_code=202)
 def start_retrain(bg: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(require("admin"))):
+    """Train a new candidate from the triagers' decisions (and the base data) in the background; it is checked on the latest quarter against the active model."""
     if db.scalar(select(ModelVersion).where(ModelVersion.status == "training")) is not None:
         raise HTTPException(409, "a model is already being trained")
     name = "retrain-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -80,6 +83,7 @@ def start_retrain(bg: BackgroundTasks, db: Session = Depends(get_db), user: User
 @router.post("/{version_id}/activate")
 def activate(version_id: int, body: ActivateIn, bg: BackgroundTasks, db: Session = Depends(get_db),
              user: User = Depends(require("admin"))):
+    """Make a version the active model (force needed if it did not pass its hold-out check)."""
     mv = db.get(ModelVersion, version_id)
     if mv is None:
         raise HTTPException(404, "no such model version")
@@ -96,6 +100,7 @@ def activate(version_id: int, body: ActivateIn, bg: BackgroundTasks, db: Session
 
 @router.post("/{version_id}/reject")
 def reject(version_id: int, db: Session = Depends(get_db), user: User = Depends(require("admin"))):
+    """Mark a candidate as rejected."""
     mv = db.get(ModelVersion, version_id)
     if mv is None:
         raise HTTPException(404, "no such model version")
@@ -107,6 +112,7 @@ def reject(version_id: int, db: Session = Depends(get_db), user: User = Depends(
 
 @router.post("/rollback")
 def rollback(bg: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(require("admin"))):
+    """Go back to the previously active version."""
     cur = predictor.active_version(db)
     prev = db.scalar(select(ModelVersion).where(ModelVersion.activated_at.is_not(None), ModelVersion.is_active.is_(False),
                                                 ModelVersion.status.in_(["retired", "candidate"]))

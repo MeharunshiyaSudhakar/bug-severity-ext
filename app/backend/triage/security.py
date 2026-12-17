@@ -97,4 +97,5 @@ def require(*roles: str):
         if user.role != "admin" and user.role not in roles:
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"needs role: {' or '.join(roles)}")
         return user
+    dep.roles = roles                     # read by scripts/make_docs.py for the API reference
     return dep

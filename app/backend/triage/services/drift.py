@@ -14,7 +14,7 @@ Baseline per serving model version = mean over its first `BASELINE_PERIODS` qual
 from __future__ import annotations
 import sys
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -136,9 +136,9 @@ def compute(db: Session, project_id: int | None = None) -> dict:
     recent = [p for p in periods if p["enough"]][-2:]
     flagged_recent = [p for p in recent if p["flags"]]
     since = 0
-    if active is not None and (active.metrics or {}).get("period"):
-        end_train = active.metrics["period"][1]
-        since = sum(1 for r in reps if str(r.filed_at.date()) > end_train)
+    end_train = training_data_end(active.metrics if active is not None else None)
+    if end_train:
+        since = sum(1 for r in reps if str(r.filed_at.date()) >= end_train)
     suggestion = None
     if flagged_recent and since >= min_n:
         suggestion = (f"Drift found in {len(flagged_recent)} of the last {len(recent)} periods. Retraining is suggested: "
@@ -155,6 +155,20 @@ def compute(db: Session, project_id: int | None = None) -> dict:
             "active_model": None if active is None else active.name, "periods": periods,
             "baselines": {names.get(k, str(k)): v for k, v in base.items()}, "alerts": alerts,
             "suggestion": suggestion, "pooled": pooled, "triaged_since_training": since}
+
+
+def training_data_end(meta: dict | None) -> str | None:
+    """First day NOT covered by a model's training data. Shipped models (train.py) learned only from reports before their
+    test period; a retrained model (retrain.py) learned from everything up to its last report."""
+    if not meta:
+        return None
+    if meta.get("train_end"):
+        return str((date.fromisoformat(meta["train_end"]) + timedelta(days=1)))
+    if meta.get("test_period_start"):
+        return meta["test_period_start"]
+    if meta.get("period"):
+        return str((date.fromisoformat(meta["period"][1]) + timedelta(days=1)))
+    return None
 
 
 def save_snapshots(db: Session, result: dict) -> int:

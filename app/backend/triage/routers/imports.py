@@ -42,6 +42,7 @@ def _run(db: Session, user: User, project: Project, kind: str, params: dict, loa
 @router.post("/csv", response_model=ImportJobOut, status_code=201)
 async def import_csv(project_id: int = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db),
                      user: User = Depends(require("triager"))):
+    """Upload a CSV of reports (title, description, component, severity, external_id, created_at; up to 50 MB); duplicates are skipped."""
     p = _project(db, project_id)
     data = await file.read()
     if len(data) > 50 * 1024 * 1024:
@@ -51,6 +52,7 @@ async def import_csv(project_id: int = Form(...), file: UploadFile = File(...), 
 
 @router.post("/bugzilla", response_model=ImportJobOut, status_code=201)
 def import_bugzilla(body: BugzillaImportIn, db: Session = Depends(get_db), user: User = Depends(require("triager"))):
+    """Import reports from a Bugzilla REST server by product, component and date range."""
     p = _project(db, body.project_id)
     params = body.model_dump(mode="json", exclude={"project_id"})
     server = (p.source_config or {}).get("server") or settings.bugzilla_url      # per-project server (https only)
@@ -61,6 +63,7 @@ def import_bugzilla(body: BugzillaImportIn, db: Session = Depends(get_db), user:
 
 @router.post("/github", response_model=ImportJobOut, status_code=201)
 def import_github(body: GithubImportIn, db: Session = Depends(get_db), user: User = Depends(require("triager"))):
+    """Import issues from a GitHub repository; a token may be given for one request and is never stored."""
     p = _project(db, body.project_id)
     params = body.model_dump(mode="json", exclude={"project_id", "token"})      # the token is never stored
     params["used_token"] = bool(body.token)
@@ -70,4 +73,5 @@ def import_github(body: GithubImportIn, db: Session = Depends(get_db), user: Use
 
 @router.get("", response_model=list[ImportJobOut])
 def list_jobs(db: Session = Depends(get_db), _=Depends(require("triager"))):
+    """Import jobs with their counts and errors."""
     return db.scalars(select(ImportJob).order_by(ImportJob.id.desc()).limit(100)).all()

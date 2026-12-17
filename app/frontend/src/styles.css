@@ -90,3 +90,4 @@ details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }
 .mixlab { margin-right: 14px; }
 table.cm td, table.cm th { text-align: center; } table.cm td { font-variant-numeric: tabular-nums; }
 .card.narrow { max-width: 460px; }
+.chart .gap { stroke: #9aa5b1; stroke-dasharray: 3 3; }

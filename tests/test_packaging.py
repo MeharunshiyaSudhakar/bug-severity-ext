@@ -53,3 +53,55 @@ def test_bugsrepo_model_regression():
     assert got == d["expected"]
     meta = json.loads((BACKEND / "artifacts" / "bugsrepo.json").read_text())
     assert meta["test"]["macro_f1"] == 0.6272 and "1.9.1" in meta["provenance"]
+
+
+def test_api_docs_page_works_offline(tmp_path, monkeypatch):
+    """/docs must not depend on a CDN: the college demo may run without internet."""
+    monkeypatch.setenv("TRIAGE_DATA_DIR", str(tmp_path))
+    from fastapi.testclient import TestClient
+    from triage.main import create_app
+    with TestClient(create_app(serve_frontend=False)) as c:
+        html = c.get("/docs").text
+        assert "/api-docs-assets/swagger-ui-bundle.js" in html and "cdn." not in html
+        assert c.get("/api-docs-assets/swagger-ui-bundle.js").status_code == 200
+        assert c.get("/api-docs-assets/swagger-ui.css").status_code == 200
+        assert c.get("/openapi.json").json()["info"]["title"] == "Severity Triage System"
+
+
+def test_training_data_end_per_model_kind():
+    """Drift advice must compare decisions with the end of the data a model actually learned from."""
+    from triage.services.drift import training_data_end
+    assert training_data_end({"period": ["2005-12-31", "2013-01-01"], "test_period_start": "2011-02-16"}) == "2011-02-16"
+    assert training_data_end({"period": ["2005-12-31", "2012-12-31"], "train_end": "2012-12-31"}) == "2013-01-01"
+    assert training_data_end({"period": ["2005-12-31", "2012-12-31"]}) == "2013-01-01"
+    assert training_data_end(None) is None
+
+
+def test_dashboard_volume_marks_long_gaps(tmp_path, monkeypatch):
+    """Months without reports count as zero; a long empty stretch is one marked break, not silently dropped."""
+    monkeypatch.setenv("TRIAGE_DATA_DIR", str(tmp_path))
+    from fastapi.testclient import TestClient
+    from triage.main import create_app
+    from triage import cli, db as dbmod
+    previous = dbmod.engine.url.render_as_string(hide_password=False)
+    dbmod.configure(f"sqlite:///{tmp_path / 'gaps.db'}")             # a database of its own
+    try:
+        cli.main(["demo-data"])
+        _check_gaps(TestClient, create_app)
+    finally:
+        dbmod.configure(previous)
+
+
+def _check_gaps(TestClient, create_app):
+    with TestClient(create_app(serve_frontend=False)) as c:
+        h = {"Authorization": "Bearer " + c.post("/api/auth/login", json={"email": "triager@demo.local", "password": "demo1234"}).json()["access_token"]}
+        pid = c.get("/api/projects", headers=h).json()[0]["id"]
+        csv = ("external_id,title,component,severity,created_at\n"
+               "a1,Crash on start in the editor,Editor,normal,2020-01-05\n"
+               "a2,Crash on save in the editor,Editor,normal,2020-03-05\n"
+               "a3,Typo in the about dialog box,UI,minor,2021-06-05\n")
+        assert c.post("/api/imports/csv", headers=h, data={"project_id": str(pid)}, files={"file": ("r.csv", csv)}).json()["n_imported"] == 3
+        v = c.get("/api/dashboard", headers=h).json()["volume"]
+        assert v["unit"] == "month" and v["labels"][:3] == ["2020-01-01", "2020-02-01", "2020-03-01"]
+        assert sum(v["series"]["csv"]) == 3 and v["series"]["csv"][1] == 0
+        assert v["gaps"] == [{"index": 3, "from": "2020-04-01", "to": "2021-05-01", "periods": 14}] and v["labels"][-1] == "2021-06-01"
