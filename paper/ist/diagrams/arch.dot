@@ -1,0 +1,22 @@
+digraph A {
+  rankdir=TB; compound=true; nodesep=0.15; ranksep=0.28; pad=0.03; newrank=true;
+  node [shape=box, style="rounded,filled", fillcolor="#f3f3f3", color="#6b6b6b", penwidth=0.8, fontname="Helvetica", fontsize=8, margin="0.06,0.03"];
+  edge [fontname="Helvetica", fontsize=7, color="#555555", penwidth=0.8, arrowsize=0.6];
+  ui [label=<<b>Browser client</b> (React)<br/>triage queue and decision panel, reports and submission form,<br/>dashboard, drift monitor, model versions, users and settings>, width=4.6];
+  api [label=<<b>REST API</b> (FastAPI)<br/>JWT sign-in, role checks, rate limit on sign-in, audit logging;<br/>auth, users, projects, reports, triage, predict, imports, dashboard, drift, models>, width=4.6];
+  subgraph cluster_svc { label=<<b>Services</b>>; fontname="Helvetica"; fontsize=8; style="rounded"; color="#9a9a9a";
+    p [label="Predictor: oUc model, confidence,\nkey words, similar reports,\nchange detector", fillcolor="#dfe8f5", color="#1f5fa8"];
+    rt [label="Retraining worker:\nchallenger, hold-out check,\ncandidate version", fillcolor="#dfe8f5", color="#1f5fa8"];
+    dm [label="Drift monitor:\nmonthly metrics, baseline,\nalerts, retrain suggestion"];
+    i [label="Importers:\nCSV, Bugzilla REST,\nGitHub REST"];
+    {rank=same; p; rt}  {rank=same; dm; i}
+    p -> dm [style=invis]; rt -> i [style=invis];
+  }
+  db [label="Database (SQLite or PostgreSQL)\nusers, projects, reports, predictions,\ndecisions, model versions, audit log", shape=cylinder, style=filled];
+  art [label="Model files\n(joblib and JSON\nmetadata)", shape=folder, style=filled];
+  {rank=same; db; art}
+  ui -> api [label="  HTTPS, JSON"];
+  api -> rt [lhead=cluster_svc];
+  i -> db [ltail=cluster_svc, label=" read, write"];
+  i -> art [ltail=cluster_svc, label=" load, save"];
+}

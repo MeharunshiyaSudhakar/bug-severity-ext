@@ -25,7 +25,7 @@ The paper fits the journal's focus on empirical evidence that improves software 
 
 **Related submission.** This work builds on our manuscript "Leak-Free Evaluation of Ordinal Bug Severity Prediction: Random Splits, Uncalibrated Baselines and the Limited Gains of Transformers", which is currently under review elsewhere and is cited in the paper as submitted for publication. That manuscript proposes the leak-free evaluation protocol and compares linear and transformer models on a single static split. The present manuscript reuses its two datasets, protocol and linear baseline, but asks different questions (reporter-filed severities, model updating under drift, small language models) and adds the triage system; its results are new. Less than 2% of its wording overlaps with the earlier manuscript. We can provide the earlier manuscript to the editors on request.
 
-This manuscript is original, has not been published elsewhere and is not under consideration by any other journal. All authors have approved the manuscript and agree with its submission. The authors declare no competing interests. The use of an AI assistant is declared in the section before the reference list. Figures 1 and 2 were drawn with Graphviz, Figures 4 to 7 with Matplotlib (Python), and Figure 3 is a screenshot of the authors' system.
+This manuscript is original, has not been published elsewhere and is not under consideration by any other journal. All authors have approved the manuscript and agree with its submission. The authors declare no competing interests. The use of an AI assistant is declared in the section before the reference list. X
 
 Thank you for considering our work.
 
