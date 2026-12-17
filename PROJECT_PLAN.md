@@ -59,14 +59,14 @@ Quality and delivery
 4. Keep it separate from the EMSE paper: new research questions, data reuse stated, EMSE work cited
 5. Freeze results from Part A steps 2-8, with the paired tests
 6. Paper figures in the journal's sizes
-7. Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion - done
-8. Statements: data availability (repository and Zenodo), use of AI, competing interests, author contributions - done
-9. Check every reference (real paper, correct DOI) and every number (against results files) - done
-10. Mock review and fixes - done
-11. You: review with the guide and co-authors - done
-12. Overlap check against the EMSE paper and the project report - done
-13. You: title page, funding statement, cover letter - done
-14. You: submit after the EMSE decision - done
+7. Write the draft: abstract, introduction, related work, study design, results, discussion, threats, conclusion
+8. Statements: data availability (repository and Zenodo), use of AI, competing interests, author contributions
+9. Check every reference (real paper, correct DOI) and every number (against results files)
+10. Mock review and fixes
+11. You: review with the guide and co-authors
+12. Overlap check against the EMSE paper and the project report
+13. You: title page, funding statement, cover letter
+14. You: submit after the EMSE decision
 
 ## Rules carried over from the EMSE study
 
