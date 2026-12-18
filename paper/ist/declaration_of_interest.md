@@ -1,6 +1,6 @@
 # Declaration of interests
 
-**Title:** When Does Bug Severity Prediction Help Triage? Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining
+**Title:** Bug Severity Prediction in Practice: Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining
 
 **Authors:** Meharunshiya S, Mohamed Abyaz M, Pravin K S, P. A. Selvaraj
 

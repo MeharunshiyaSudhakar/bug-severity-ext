@@ -12,7 +12,7 @@
 
 Dear Editors,
 
-We submit the manuscript **"When Does Bug Severity Prediction Help Triage? Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining"** for consideration as a research paper in *Information and Software Technology*.
+We submit the manuscript **"Bug Severity Prediction in Practice: Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining"** for consideration as a research paper in *Information and Software Technology*.
 
 Bug severity predictors are usually evaluated as if no severity were known when a report is filed and as if a trained model never aged. Our study asks what a severity predictor adds to triage in practice, on 210,116 Eclipse and Mozilla reports (MSR 2013) and 71,607 Mozilla reports from 2021 to 2024 (BugsRepo), under a leak-free temporal protocol. The main findings are:
 
