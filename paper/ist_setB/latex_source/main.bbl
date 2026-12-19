@@ -1,0 +1,240 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{long2025}
+G.~Long, J.~Gong, H.~Fang, T.~Chen, Learning software bug reports: A systematic
+  literature review, ACM Transactions on Software Engineering and Methodology
+  35~(7) (2026) 1--47.
+\newblock \href {https://doi.org/10.1145/3750040} {\path{doi:10.1145/3750040}}.
+
+\bibitem{laiq2026}
+M.~Laiq, F.~Dobslaw, Automatic techniques for issue report classification: A
+  systematic mapping study, Automated Software Engineering 33~(3) (2026) 72.
+\newblock \href {https://doi.org/10.1007/s10515-026-00616-x}
+  {\path{doi:10.1007/s10515-026-00616-x}}.
+
+\bibitem{ali2024jss}
+A.~Ali, Y.~Xia, Q.~Umer, M.~Osman, {BERT} based severity prediction of bug
+  reports for the maintenance of mobile applications, Journal of Systems and
+  Software 208 (2024) 111898.
+\newblock \href {https://doi.org/10.1016/j.jss.2023.111898}
+  {\path{doi:10.1016/j.jss.2023.111898}}.
+
+\bibitem{access2023}
+Y.~Wei, C.~Zhang, T.~Ren, Improving bug severity prediction with
+  domain-specific representation learning, IEEE Access 11 (2023) 62829--62839.
+\newblock \href {https://doi.org/10.1109/access.2023.3279205}
+  {\path{doi:10.1109/access.2023.3279205}}.
+
+\bibitem{hazra2022}
+R.~Hazra, A.~Dwivedi, A.~Mukherjee, Is this bug severe? a text-cum-graph based
+  model for bug severity prediction, in: Lecture Notes in Computer Science,
+  Springer, 2023, pp. 236--252.
+\newblock \href {https://doi.org/10.1007/978-3-031-26422-1_15}
+  {\path{doi:10.1007/978-3-031-26422-1_15}}.
+
+\bibitem{asoc2026}
+A.~Zhou, G.~Liu, J.~Mei, Bug report severity prediction based on text embedding
+  via graph transformer, Applied Soft Computing 189 (2026) 114491.
+\newblock \href {https://doi.org/10.1016/j.asoc.2025.114491}
+  {\path{doi:10.1016/j.asoc.2025.114491}}.
+
+\bibitem{promise2024}
+J.~Acharya, G.~Ginde, Graph neural network vs. large language model: A
+  comparative analysis for bug report priority and severity prediction, in:
+  Proceedings of the 20th International Conference on Predictive Models and
+  Data Analytics in Software Engineering, 2024, pp. 2--11.
+\newblock \href {https://doi.org/10.1145/3663533.3664042}
+  {\path{doi:10.1145/3663533.3664042}}.
+
+\bibitem{sevpredict2024}
+M.~A. Arshad, A.~Riaz, R.~Fatima, A.~Yasin, {SevPredict}: Exploring the
+  potential of large language models in software maintenance, AI 5~(4) (2024)
+  2739--2760.
+\newblock \href {https://doi.org/10.3390/ai5040132}
+  {\path{doi:10.3390/ai5040132}}.
+
+\bibitem{ragsbr2025}
+A.~Ali, I.~A. Khan, Y.~Xia, Y.~Tian, S.~Sajid, M.~Alsuhaibani, A
+  retrieval-augmented llm framework for severity prediction of bug reports in
+  cloud-based mobile applications, Journal of Cloud Computing 14~(1) (2025) 77.
+\newblock \href {https://doi.org/10.1186/s13677-025-00826-w}
+  {\path{doi:10.1186/s13677-025-00826-w}}.
+
+\bibitem{kanatov2026}
+A.~Kanatov, T.~Bayan, A.~Boranbayev, Bug severity classification with
+  fine-tuned open {LLMs}: A paired comparison with {TF-IDF} and {CodeBERT}
+  baselines on {Eclipse} reports, arXiv:2610.34127 (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2610.34127}
+  {\path{doi:10.48550/arXiv.2610.34127}}.
+
+\bibitem{cabral2023}
+G.~G. Cabral, L.~L. Minku, Towards reliable online just-in-time software defect
+  prediction, IEEE Transactions on Software Engineering 49~(3) (2023)
+  1342--1358.
+\newblock \href {https://doi.org/10.1109/tse.2022.3175789}
+  {\path{doi:10.1109/tse.2022.3175789}}.
+
+\bibitem{lyu2024}
+Y.~Lyu, H.~Li, Z.~M.~J. Jiang, A.~E. Hassan, On the model update strategies for
+  supervised learning in {AIOps} solutions, ACM Transactions on Software
+  Engineering and Methodology 33~(7) (2024) 1--38.
+\newblock \href {https://doi.org/10.1145/3664599} {\path{doi:10.1145/3664599}}.
+
+\bibitem{leakfree2026}
+{Meharunshiya S}, {Mohamed Abyaz M}, {Pravin K S}, P.~A. Selvaraj, Leak-free
+  evaluation of ordinal bug severity prediction: Random splits, uncalibrated
+  baselines and the limited gains of transformers, unpublished results (2026).
+
+\bibitem{compsac2025}
+M.~Rumman, E.~Roy, A.~Zaman, J.~S. Bradbury, A contrastive learning approach to
+  bug severity classification with large language model embeddings, in: 2025
+  IEEE 49th Annual Computers, Software, and Applications Conference (COMPSAC),
+  2025, pp. 1376--1381.
+\newblock \href {https://doi.org/10.1109/compsac65507.2025.00172}
+  {\path{doi:10.1109/compsac65507.2025.00172}}.
+
+\bibitem{mashhadi2023}
+E.~Mashhadi, H.~Ahmadvand, H.~Hemmati, Method-level bug severity prediction
+  using source code metrics and {LLMs}, arXiv:2309.03044 (2023).
+\newblock \href {https://doi.org/10.48550/arXiv.2309.03044}
+  {\path{doi:10.48550/arXiv.2309.03044}}.
+
+\bibitem{colavito2024}
+G.~Colavito, F.~Lanubile, N.~Novielli, L.~Quaranta, Leveraging {GPT}-like
+  {LLMs} to automate issue labeling, in: Proceedings of the 21st International
+  Conference on Mining Software Repositories, 2024, pp. 469--480.
+\newblock \href {https://doi.org/10.1145/3643991.3644903}
+  {\path{doi:10.1145/3643991.3644903}}.
+
+\bibitem{aracena2025}
+G.~Aracena, K.~Luster, F.~Santos, I.~Steinmacher, M.~A. Gerosa, Applying large
+  language models to issue classification: Revisiting with extended data and
+  new models, Science of Computer Programming 246 (2025) 103333.
+\newblock \href {https://doi.org/10.1016/j.scico.2025.103333}
+  {\path{doi:10.1016/j.scico.2025.103333}}.
+
+\bibitem{colavito2026}
+G.~Colavito, F.~Lanubile, N.~Novielli, C.~Arreza, Y.~Shi, Issue classification
+  with {LLMs}: An empirical study of the {NASA} flight software systems,
+  Journal of Systems and Software 237 (2026) 112851.
+\newblock \href {https://doi.org/10.1016/j.jss.2026.112851}
+  {\path{doi:10.1016/j.jss.2026.112851}}.
+
+\bibitem{kapoor2023}
+S.~Kapoor, A.~Narayanan, Leakage and the reproducibility crisis in
+  machine-learning-based science, Patterns 4~(9) (2023) 100804.
+\newblock \href {https://doi.org/10.1016/j.patter.2023.100804}
+  {\path{doi:10.1016/j.patter.2023.100804}}.
+
+\bibitem{lyu2021}
+Y.~Lyu, H.~Li, M.~Sayagh, Z.~M.~J. Jiang, A.~E. Hassan, An empirical study of
+  the impact of data splitting decisions on the performance of {AIOps}
+  solutions, ACM Transactions on Software Engineering and Methodology 30~(4)
+  (2021) 1--38.
+\newblock \href {https://doi.org/10.1145/3447876} {\path{doi:10.1145/3447876}}.
+
+\bibitem{iceis2023}
+F.~Calixto, F.~Ramalho, T.~Massoni, J.~Ferreira, Investigating bug report
+  changes in {Bugzilla}, in: Proceedings of the 25th International Conference
+  on Enterprise Information Systems, 2023, pp. 55--64.
+\newblock \href {https://doi.org/10.5220/0011847600003467}
+  {\path{doi:10.5220/0011847600003467}}.
+
+\bibitem{song2023}
+L.~Song, L.~L. Minku, X.~Yao, On the validity of retrospective predictive
+  performance evaluation procedures in just-in-time software defect prediction,
+  Empirical Software Engineering 28~(5) (2023) 124.
+\newblock \href {https://doi.org/10.1007/s10664-023-10341-8}
+  {\path{doi:10.1007/s10664-023-10341-8}}.
+
+\bibitem{kabir2023}
+M.~A. Kabir, A.~U. Rehman, M.~M.~M. Islam, N.~Ali, M.~L. Baptista,
+  Cross-version software defect prediction considering concept drift and
+  chronological splitting, Symmetry 15~(10) (2023) 1934.
+\newblock \href {https://doi.org/10.3390/sym15101934}
+  {\path{doi:10.3390/sym15101934}}.
+
+\bibitem{olewicki2024}
+D.~Olewicki, S.~Habchi, M.~Nayrolles, M.~Faramarzi, S.~Chandar, B.~Adams, On
+  the costs and benefits of adopting lifelong learning for software analytics -
+  empirical study on brown build and risk prediction, in: Proceedings of the
+  46th International Conference on Software Engineering: Software Engineering
+  in Practice, 2024, pp. 275--286.
+\newblock \href {https://doi.org/10.1145/3639477.3639717}
+  {\path{doi:10.1145/3639477.3639717}}.
+
+\bibitem{recycle2026}
+Y.~Lyu, H.~Li, H.~Li, A.~E. Hassan, Can we recycle our old models? an empirical
+  evaluation of model selection mechanisms for {AIOps} solutions, Empirical
+  Software Engineering 31~(4) (2026) 89.
+\newblock \href {https://doi.org/10.1007/s10664-026-10834-2}
+  {\path{doi:10.1007/s10664-026-10834-2}}.
+
+\bibitem{ouatiti2024}
+Y.~E. Ouatiti, M.~Sayagh, N.~Kerzazi, B.~Adams, A.~E. Hassan, The impact of
+  concept drift and data leakage on log level prediction models, Empirical
+  Software Engineering 29~(5) (2024) 123.
+\newblock \href {https://doi.org/10.1007/s10664-024-10518-9}
+  {\path{doi:10.1007/s10664-024-10518-9}}.
+
+\bibitem{borg2024}
+M.~Borg, L.~Jonsson, E.~Engström, B.~Bartalos, A.~Szabó, Adopting automated
+  bug assignment in practice — a longitudinal case study at {Ericsson},
+  Empirical Software Engineering 29~(5) (2024) 126.
+\newblock \href {https://doi.org/10.1007/s10664-024-10507-y}
+  {\path{doi:10.1007/s10664-024-10507-y}}.
+
+\bibitem{triagerx2026}
+M.~A.~A. Mamun, G.~Uddin, L.~Xia, L.~Zhang, {TriagerX}: Dual transformers for
+  bug triaging tasks with content and interaction based rankings, IEEE
+  Transactions on Software Engineering 52~(6) (2026) 1842--1857.
+\newblock \href {https://doi.org/10.1109/tse.2026.3685573}
+  {\path{doi:10.1109/tse.2026.3685573}}.
+
+\bibitem{laiq2024}
+M.~Laiq, N.~bin Ali, J.~Börstler, E.~Engström, Industrial adoption of machine
+  learning techniques for early identification of invalid bug reports,
+  Empirical Software Engineering 29~(5) (2024) 130.
+\newblock \href {https://doi.org/10.1007/s10664-024-10502-3}
+  {\path{doi:10.1007/s10664-024-10502-3}}.
+
+\bibitem{izadi2022}
+M.~Izadi, K.~Akbari, A.~Heydarnoori, Predicting the objective and priority of
+  issue reports in software repositories, Empirical Software Engineering 27~(2)
+  (2022) 50.
+\newblock \href {https://doi.org/10.1007/s10664-021-10085-3}
+  {\path{doi:10.1007/s10664-021-10085-3}}.
+
+\bibitem{lamkanfi2013}
+A.~Lamkanfi, J.~Perez, S.~Demeyer, The {Eclipse} and {Mozilla} defect tracking
+  dataset: A genuine dataset for mining bug information, in: 2013 10th Working
+  Conference on Mining Software Repositories (MSR), 2013, pp. 203--206.
+\newblock \href {https://doi.org/10.1109/MSR.2013.6624028}
+  {\path{doi:10.1109/MSR.2013.6624028}}.
+
+\bibitem{acharya2025}
+J.~Acharya, G.~Ginde, {BugsRepo}: A comprehensive curated dataset of bug
+  reports, comments and contributors information from {Bugzilla}, in: Proc.
+  29th Int. Conf. Evaluation and Assessment in Software Engineering (EASE),
+  2025.
+\newblock \href {https://doi.org/10.48550/arXiv.2504.18806}
+  {\path{doi:10.48550/arXiv.2504.18806}}.
+
+\bibitem{qwen25}
+{Qwen Team}, {Qwen2.5} technical report, arXiv:2412.15115 (2024).
+\newblock \href {https://doi.org/10.48550/arXiv.2412.15115}
+  {\path{doi:10.48550/arXiv.2412.15115}}.
+
+\bibitem{hu2022lora}
+E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen,
+  {LoRA}: Low-rank adaptation of large language models, in: Proc. Int. Conf.
+  Learning Representations (ICLR), 2022.
+\newblock \href {https://doi.org/10.48550/arXiv.2106.09685}
+  {\path{doi:10.48550/arXiv.2106.09685}}.
+
+\end{thebibliography}

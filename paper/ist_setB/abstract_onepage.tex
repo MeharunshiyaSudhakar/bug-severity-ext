@@ -1,0 +1,67 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=1.5cm,top=1.3cm,bottom=1.3cm]{geometry}
+\usepackage{microtype}\usepackage{graphicx}\usepackage{booktabs}\usepackage{multicol}\usepackage{xcolor}\usepackage{enumitem}
+\definecolor{acc}{HTML}{1F5FA8}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}\pagestyle{empty}\setlength{\columnsep}{16pt}
+\setlist{nosep,leftmargin=12pt}
+\newcommand{\head}[1]{\vspace{3pt}{\color{acc}\bfseries\large #1}\par\vspace{1pt}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Bug Severity Prediction in Practice\par}\vspace{2pt}
+{\large Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining\par}\vspace{6pt}
+{\normalsize Meharunshiya S$^{*}$, Mohamed Abyaz M, Pravin K S, P.\,A.\ Selvaraj\par}
+{\small Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode 638060, Tamil Nadu, India\quad
+$^{*}$Corresponding author: meharunshiyas26@gmail.com}
+\end{center}
+\vspace{-2pt}{\color{acc}\hrule height 1pt}\vspace{6pt}
+
+\begin{multicols}{2}
+\head{Abstract}
+Bug severity tells a team which reports to look at first, and many studies predict it from the report text. These studies usually test a model once, as if no severity were known when the report was filed and as if the model never aged. In practice, reporters often choose a severity themselves, bug trackers change over time, and a careless retraining can make triage worse. We studied these conditions on 210,116 Eclipse and Mozilla reports (MSR 2013) and 71,607 Mozilla reports from 2021 to 2024 (BugsRepo) under a leak-free temporal protocol, and we built an open-source triage system around the results.
+
+\head{Research questions}
+\begin{itemize}
+\item[\textbf{RQ1}] How often does the filed severity survive triage, and where does a text model help?
+\item[\textbf{RQ2}] Which update strategy keeps a model accurate as the tracker drifts?
+\item[\textbf{RQ3}] Can small open LLMs replace a calibrated linear model?
+\item[\textbf{RQ4}] Can a triage tool detect drift and retrain safely?
+\end{itemize}
+
+\head{Method}
+Reports are deduplicated, sorted by time and split 70/10/20. The base model (oUc) is an ordinal TF-IDF model with two linear SVMs and tuned thresholds. We compared four update strategies over 31 quarterly windows, eight prompted Qwen2.5 variants (1.5B, 3B) and two LoRA-tuned 0.5B models, using paired bootstrap and Wilcoxon tests with Holm correction.
+
+\head{Key results}
+\begin{itemize}
+\item Filed severities kept their level in \textbf{95.2\%} (MSR 2013) and \textbf{97.3\%} (BugsRepo) of reports.
+\item Text prediction matters for reports filed \emph{without} a severity (47.4\% of BugsRepo test reports): Macro-F1 \textbf{0.405} vs 0.279 for defaulting to medium.
+\item Quarterly retraining on all history beat a static model in 18/19 and 10/10 quarters (\textbf{+0.021}, \textbf{+0.023} Macro-F1).
+\item Prompted LLMs trailed oUc by 0.16--0.31; LoRA only tied it, at 3,004\,s of GPU training vs 58\,s on a CPU.
+\end{itemize}
+
+\vspace{2pt}
+{\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Macro-F1 on the test split & MSR 2013 & BugsRepo \\
+\midrule
+Filed severity (medium if none) & 0.902 & 0.733 \\
+Text model, oUc & 0.542 & 0.627 \\
+Text + filed severity & 0.902 & 0.740 \\
+\midrule
+Static model (pooled windows) & 0.514 & 0.632 \\
+Retrained on all history & 0.535 & 0.655 \\
+\bottomrule
+\end{tabular}}
+
+\head{The triage system}
+\centering\includegraphics[width=0.92\columnwidth]{figs/Figure_1.pdf}\par
+\raggedright
+A React client and a FastAPI server predict each report with its confidence, key words and similar past reports, flag filed severities that triagers are likely to change, and track Macro-F1, label mix and unknown words every month. A retrained model must beat the active one on the newest 91 days of decisions before an administrator can activate it. Replaying 5,000 real reports, the monitor flagged the drift and the retrained model passed its check by \textbf{+0.031} Macro-F1 (95\% CI 0.004--0.063). A prediction with its explanation takes 7.7\,ms on two CPU cores.
+
+\head{Conclusion}
+Severity prediction is needed mainly where no severity is filed. Models should be retrained on all history and checked on recent reports before release, and small LLMs do not yet justify their cost.
+\end{multicols}
+
+\vspace{-2pt}{\color{acc}\hrule height 0.6pt}\vspace{3pt}
+{\small\textbf{Keywords:} Bug triage; Bug severity prediction; Concept drift; Model retraining; Large language models; Software maintenance}
+\end{document}
