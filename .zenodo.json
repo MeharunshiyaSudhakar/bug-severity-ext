@@ -3,13 +3,41 @@
   "upload_type": "software",
   "description": "Replication package for the paper \"Bug Severity Prediction in Practice: Reporter Labels, Concept Drift, Small Language Models, and a Triage System With Checked Retraining\". It contains the study pipeline (leak-free temporal protocol, filed-versus-final severity analysis, drift and retraining experiments, small language model experiments), all result files, and the open-source severity triage system with drift monitoring and hold-out-checked retraining.",
   "creators": [
-    {"name": "S, Meharunshiya", "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India", "orcid": "0009-0008-0935-1049"},
-    {"name": "M, Mohamed Abyaz", "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India", "orcid": "0009-0008-8405-1900"},
-    {"name": "K S, Pravin", "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India", "orcid": "0009-0004-7383-7706"},
-    {"name": "Selvaraj, P. A.", "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India", "orcid": "0000-0002-9096-289X"}
+    {
+      "name": "S, Meharunshiya",
+      "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India",
+      "orcid": "0009-0008-0935-1049"
+    },
+    {
+      "name": "M, Mohamed Abyaz",
+      "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India",
+      "orcid": "0009-0008-8405-1900"
+    },
+    {
+      "name": "K S, Pravin",
+      "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India",
+      "orcid": "0009-0004-7383-7706"
+    },
+    {
+      "name": "Selvaraj, P. A.",
+      "affiliation": "Department of Computer Science and Design, Kongu Engineering College, Perundurai, Erode, India",
+      "orcid": "0000-0002-9096-289X"
+    }
   ],
-  "keywords": ["bug triage", "bug severity prediction", "concept drift", "model retraining", "large language models", "software maintenance"],
+  "keywords": [
+    "bug triage",
+    "bug severity prediction",
+    "concept drift",
+    "model retraining",
+    "large language models",
+    "software maintenance"
+  ],
   "related_identifiers": [
-    {"identifier": "https://github.com/MeharunshiyaSudhakar/bug-severity-ext", "relation": "isSupplementTo", "scheme": "url"}
-  ]
+    {
+      "identifier": "https://github.com/MeharunshiyaSudhakar/bug-severity-ext",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "license": "MIT"
 }
